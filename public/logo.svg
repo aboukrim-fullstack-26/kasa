@@ -1,0 +1,40 @@
+<!--
+  Logo Kasa conforme à la maquette UX-p8.
+  Texte "kasa" en corail vif (#F25C42) avec une maison 3D isométrique
+  remplaçant le "a" central. La maison utilise deux nuances de corail
+  (toit/face clair, côté foncé) pour l'effet de perspective, et une petite
+  porte claire en crème (#FBF4ED).
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 110" role="img" aria-label="Kasa">
+  <!-- Couleurs :
+       #F25C42 corail principal (texte + face/toit maison)
+       #D94A33 corail foncé (côté maison, ombre de perspective)
+       #FBF4ED crème clair (porte)
+  -->
+
+  <!-- Lettre k -->
+  <text x="0" y="82" font-family="Montserrat, Arial, sans-serif" font-weight="800"
+        font-size="88" fill="#F25C42" letter-spacing="-2">k</text>
+
+  <!-- Maison 3D isométrique remplaçant le "a" central -->
+  <g transform="translate(56, 22)">
+    <!-- Côté droit de la maison (ton foncé, perspective) -->
+    <path d="M46 26 L60 18 L60 58 L46 66 Z" fill="#D94A33" />
+    <!-- Face avant (ton clair) -->
+    <path d="M8 26 L46 26 L46 66 L8 66 Z" fill="#F25C42" />
+    <!-- Pan de toit gauche (clair) -->
+    <path d="M8 26 L27 8 L46 26 Z" fill="#F25C42" />
+    <!-- Pan de toit droit (foncé, perspective) -->
+    <path d="M46 26 L27 8 L41 0 L60 18 Z" fill="#D94A33" />
+    <!-- Porte (crème) -->
+    <rect x="22" y="42" width="14" height="24" rx="1" fill="#FBF4ED" />
+  </g>
+
+  <!-- Lettre s -->
+  <text x="122" y="82" font-family="Montserrat, Arial, sans-serif" font-weight="800"
+        font-size="88" fill="#F25C42" letter-spacing="-2">s</text>
+
+  <!-- Lettre a finale -->
+  <text x="174" y="82" font-family="Montserrat, Arial, sans-serif" font-weight="800"
+        font-size="88" fill="#F25C42" letter-spacing="-2">a</text>
+</svg>

@@ -1,0 +1,17 @@
+<!--
+  Icône maison Kasa (footer et mobile).
+  Version isolée : maison 3D isométrique en corail vif, avec deux nuances
+  pour l'effet de perspective et une petite porte claire.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Kasa">
+  <!-- Côté droit (perspective, ton foncé) -->
+  <path d="M40 24 L56 14 L56 54 L40 62 Z" fill="#D94A33" />
+  <!-- Face avant (ton clair) -->
+  <path d="M6 24 L40 24 L40 62 L6 62 Z" fill="#F25C42" />
+  <!-- Pan de toit gauche (clair) -->
+  <path d="M6 24 L24 6 L40 24 Z" fill="#F25C42" />
+  <!-- Pan de toit droit (perspective, foncé) -->
+  <path d="M40 24 L24 6 L38 -2 L56 14 Z" fill="#D94A33" />
+  <!-- Porte (crème) -->
+  <rect x="19" y="38" width="13" height="24" rx="1" fill="#FBF4ED" />
+</svg>
