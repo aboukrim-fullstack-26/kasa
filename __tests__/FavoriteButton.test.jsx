@@ -10,6 +10,21 @@ import { render, screen, fireEvent, act } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import FavoriteButton, { readFavorites, writeFavorites } from '@/components/FavoriteButton';
 
+// Mock du contexte d'authentification
+jest.mock('@/lib/AuthContext', () => ({
+  useAuth: () => ({
+    isAuthenticated: false,
+    token: null,
+    user: null,
+  }),
+}));
+
+// Mock des appels API favoris
+jest.mock('@/lib/api', () => ({
+  addFavoriteApi: jest.fn(),
+  removeFavoriteApi: jest.fn(),
+}));
+
 // Mock localStorage
 const localStorageMock = (() => {
   let store = {};
@@ -23,7 +38,6 @@ const localStorageMock = (() => {
 
 Object.defineProperty(window, 'localStorage', { value: localStorageMock });
 
-// Mock de dispatchEvent pour éviter l'erreur sur favorites-changed
 const originalDispatchEvent = window.dispatchEvent;
 beforeAll(() => {
   window.dispatchEvent = jest.fn();
@@ -59,8 +73,8 @@ describe('FavoriteButton', () => {
     render(<FavoriteButton id="test-1" />);
     const btn = screen.getByTestId('favorite-button');
 
-    act(() => { fireEvent.click(btn); }); // ajouter
-    act(() => { fireEvent.click(btn); }); // retirer
+    act(() => { fireEvent.click(btn); });
+    act(() => { fireEvent.click(btn); });
 
     expect(btn).toHaveTextContent('♡');
     expect(btn).toHaveAttribute('aria-pressed', 'false');
@@ -78,16 +92,13 @@ describe('FavoriteButton', () => {
   });
 
   it('retire l\'id du localStorage quand on désactive le favori', () => {
-    // Pre-seed avec un favori
     localStorageMock.setItem('kasa:favorites', JSON.stringify(['test-remove']));
 
     render(<FavoriteButton id="test-remove" />);
     const btn = screen.getByTestId('favorite-button');
 
-    // Le composant lit le localStorage au mount, puis on clique pour retirer
     act(() => { fireEvent.click(btn); });
 
-    // Vérifie que le dernier appel à setItem ne contient plus l'id
     const lastCall = localStorageMock.setItem.mock.calls.at(-1);
     const stored = JSON.parse(lastCall[1]);
     expect(stored).not.toContain('test-remove');

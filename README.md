@@ -119,3 +119,46 @@ kasa/
 ```bash
 npm test
 ```
+
+## Connexion avec le Backend Express.js
+
+Le projet frontend se connecte à l'API backend Express.js fournie dans le dépôt `dev-react-P12-main`.
+
+### Lancement du backend
+
+```bash
+# Dans un terminal séparé
+cd dev-react-P12-main
+npm install
+npm start
+# → API disponible sur http://localhost:3000
+# → Documentation API : http://localhost:3000/docs.html
+```
+
+### Configuration du frontend pour l'API
+
+```bash
+# Dans .env.local, basculer en mode API :
+NEXT_PUBLIC_USE_MOCK=false
+NEXT_PUBLIC_API_URL=http://localhost:3000
+```
+
+### Endpoints API utilisés
+
+| Endpoint | Méthode | Rôle |
+|---|---|---|
+| `/api/properties` | GET | Liste des propriétés |
+| `/api/properties/:id` | GET | Détail d'une propriété |
+| `/auth/login` | POST | Connexion (retourne JWT) |
+| `/auth/register` | POST | Inscription |
+| `/api/properties/:id/favorite` | POST/DELETE | Ajouter/retirer favori |
+| `/api/users/:id/favorites` | GET | Liste des favoris |
+| `/api/properties/:id/ratings` | POST | Ajouter une note |
+
+### Authentification
+
+L'API utilise JWT (JSON Web Token). Le frontend stocke le token dans le localStorage et l'envoie dans le header `Authorization: Bearer <token>` pour les requêtes authentifiées (favoris, notation).
+
+### Mode déploiement (sans backend)
+
+Par défaut (`NEXT_PUBLIC_USE_MOCK=true`), le frontend fonctionne en autonome avec les données mock embarquées (`lib/properties.json`). Les favoris utilisent uniquement le localStorage. La connexion et l'inscription fonctionnent en simulation.

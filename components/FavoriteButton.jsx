@@ -1,18 +1,21 @@
 /**
  * @module components/FavoriteButton
- * @description Bouton "favori" réutilisable (cœur).
- * Persiste les favoris dans le localStorage du navigateur sous la clé
- * `kasa:favorites`. Le composant expose deux variantes visuelles :
- * - `variant="small"` : icône compacte sur les cartes (heart-btn)
- * - `variant="large"` : bouton étendu sur la page détail (favorite-large)
+ * @description Bouton "favori" réutilisable (cœur) avec double stratégie :
  *
- * Client Component car il accède au localStorage et gère un état local.
+ * - **Utilisateur non connecté** : persiste dans le localStorage (mode offline/mock).
+ * - **Utilisateur connecté** : appelle l'API Express.js pour persister en BDD
+ *   (POST/DELETE /api/properties/:id/favorite) ET synchronise le localStorage.
+ *
+ * Expose deux variantes visuelles : `small` (carte) et `large` (page détail).
+ * Client Component (accès au localStorage, useAuth, état local).
  */
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import { useAuth } from '@/lib/AuthContext';
+import { addFavoriteApi, removeFavoriteApi } from '@/lib/api';
 
-/** @constant {string} Clé localStorage pour stocker les IDs favoris */
+/** @constant {string} Clé localStorage pour les IDs favoris */
 const FAVORITES_KEY = 'kasa:favorites';
 
 /**
@@ -40,31 +43,44 @@ export function writeFavorites(ids) {
 }
 
 /**
- * Bouton favori avec persistance localStorage.
+ * Bouton favori avec persistance localStorage + API.
  * @param {{ id: string, variant?: 'small' | 'large' }} props
  * @returns {JSX.Element}
  */
 export default function FavoriteButton({ id, variant = 'small' }) {
   const [active, setActive] = useState(false);
+  const { isAuthenticated, token } = useAuth();
 
-  /* Synchronise l'état avec le localStorage au montage */
   useEffect(() => {
     setActive(readFavorites().includes(id));
   }, [id]);
 
-  /** Bascule l'état favori pour cette propriété */
+  /** Bascule l'état favori (localStorage + API si connecté) */
   const toggle = useCallback(
-    (e) => {
+    async (e) => {
       e.preventDefault();
       e.stopPropagation();
       const favs = readFavorites();
-      const next = favs.includes(id) ? favs.filter((x) => x !== id) : [...favs, id];
+      const willAdd = !favs.includes(id);
+      const next = willAdd ? [...favs, id] : favs.filter((x) => x !== id);
       writeFavorites(next);
-      setActive(next.includes(id));
-      // Notifie les autres onglets / composants via l'event storage
+      setActive(willAdd);
       window.dispatchEvent(new Event('favorites-changed'));
+
+      // Synchronise avec l'API si l'utilisateur est connecté
+      if (isAuthenticated && token) {
+        try {
+          if (willAdd) {
+            await addFavoriteApi(id, token);
+          } else {
+            await removeFavoriteApi(id, token);
+          }
+        } catch {
+          // Silencieux : le localStorage reste la source de vérité locale
+        }
+      }
     },
-    [id],
+    [id, isAuthenticated, token],
   );
 
   if (variant === 'large') {

@@ -3,19 +3,22 @@
  * @description Page de détail d'une propriété Kasa.
  * Server Component avec route dynamique – le slug contient le titre slugifié
  * et l'identifiant de la propriété (ex: "appartement-cosy-c67ab8a7").
- * L'identifiant est extrait du slug pour récupérer les données.
  *
- * Inclut : carousel d'images, informations, équipements, tags, carte hôte,
+ * Supporte deux formats de données :
+ * - **Mode mock** : données issues de properties.json
+ * - **Mode API** : données issues de GET /api/properties/:id avec
+ *   price_per_night, slug, host_id, pictures[], equipments[], tags[]
+ *
+ * Inclut : carousel, informations, équipements, tags, carte hôte,
  * bouton favori et microdonnées schema.org (LodgingBusiness).
  */
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
-import { getProperties, getPropertyById, extractIdFromSlug, getPropertyPrice } from '@/lib/api';
+import { getProperties, getPropertyById, extractIdFromSlug, getPropertyPrice, generateSlug } from '@/lib/api';
 import Carousel from '@/components/Carousel';
 import FavoriteButton from '@/components/FavoriteButton';
 import Rating from '@/components/Rating';
-import Button from '@/components/Button';
 
 /**
  * Génère les métadonnées dynamiques pour le SEO.
@@ -37,10 +40,11 @@ export async function generateMetadata({ params }) {
  * @returns {Promise<Array<{ slug: string }>>}
  */
 export async function generateStaticParams() {
-  const { generateSlug } = await import('@/lib/api');
   const properties = await getProperties();
   return properties.map((p) => ({
-    slug: generateSlug(p.title, p.id),
+    slug: p.slug
+      ? `${p.slug}-${p.id}`
+      : generateSlug(p.title, p.id),
   }));
 }
 
@@ -55,7 +59,28 @@ export default async function PropertyPage({ params }) {
 
   if (!property) notFound();
 
-  const price = getPropertyPrice(property.id);
+  // Gère les deux formats : API (price_per_night) et mock (table MOCK_PRICES)
+  const price = property.price_per_night || getPropertyPrice(property.id);
+
+  // Gère les deux formats pour pictures : API retourne un tableau ou un objet
+  const pictures = Array.isArray(property.pictures)
+    ? property.pictures.map((p) => (typeof p === 'string' ? p : p.url))
+    : [property.cover];
+
+  // Gère les deux formats pour host : API peut retourner { host_name, host_picture } ou { host: { name, picture } }
+  const hostName = property.host?.name || property.host_name || 'Hôte';
+  const hostPicture = property.host?.picture || property.host_picture || '';
+
+  // Rating : API retourne rating_avg, mock retourne rating
+  const ratingValue = property.rating_avg || property.rating || 0;
+
+  // Équipements et tags : API retourne des objets { name }, mock retourne des strings
+  const equipments = (property.equipments || []).map((eq) =>
+    typeof eq === 'string' ? eq : eq.name
+  );
+  const tags = (property.tags || []).map((t) =>
+    typeof t === 'string' ? t : t.name
+  );
 
   /* Microdonnées schema.org pour résultats enrichis Google */
   const jsonLd = {
@@ -64,12 +89,13 @@ export default async function PropertyPage({ params }) {
     name: property.title,
     description: property.description,
     address: { '@type': 'PostalAddress', addressRegion: property.location },
-    image: property.pictures,
+    image: pictures,
+    priceRange: `${price}€ par nuit`,
     aggregateRating: {
       '@type': 'AggregateRating',
-      ratingValue: property.rating,
+      ratingValue: ratingValue,
       bestRating: '5',
-      ratingCount: '1',
+      ratingCount: property.ratings_count || '1',
     },
   };
 
@@ -86,7 +112,7 @@ export default async function PropertyPage({ params }) {
 
       <article className="property-detail">
         {/* ── Carousel ── */}
-        <Carousel images={property.pictures} alt={property.title} />
+        <Carousel images={pictures} alt={property.title} />
 
         {/* ── Titre + prix + favori ── */}
         <header className="detail-title-block">
@@ -110,21 +136,23 @@ export default async function PropertyPage({ params }) {
         </section>
 
         {/* ── Équipements ── */}
-        <section className="detail-section">
-          <h2>Équipements</h2>
-          <ul className="pill-list">
-            {property.equipments.map((eq) => (
-              <li key={eq}>{eq}</li>
-            ))}
-          </ul>
-        </section>
+        {equipments.length > 0 && (
+          <section className="detail-section">
+            <h2>Équipements</h2>
+            <ul className="pill-list">
+              {equipments.map((eq) => (
+                <li key={eq}>{eq}</li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         {/* ── Tags / Catégories ── */}
-        {property.tags && property.tags.length > 0 && (
+        {tags.length > 0 && (
           <section className="detail-section">
             <h2>Catégorie</h2>
             <ul className="pill-list">
-              {property.tags.map((tag) => (
+              {tags.map((tag) => (
                 <li key={tag}>{tag}</li>
               ))}
             </ul>
@@ -136,17 +164,19 @@ export default async function PropertyPage({ params }) {
           <h2>Votre hôte</h2>
           <div className="host-row">
             <div className="host-mini">
-              <span>{property.host.name}</span>
-              <Image
-                src={property.host.picture}
-                alt={property.host.name}
-                width={64}
-                height={64}
-                style={{ borderRadius: '50%', objectFit: 'cover' }}
-                loading="lazy"
-              />
+              <span>{hostName}</span>
+              {hostPicture && (
+                <Image
+                  src={hostPicture}
+                  alt={hostName}
+                  width={64}
+                  height={64}
+                  style={{ borderRadius: '50%', objectFit: 'cover' }}
+                  loading="lazy"
+                />
+              )}
             </div>
-            <Rating value={property.rating} />
+            <Rating value={ratingValue} />
           </div>
           <div className="host-actions">
             <Link className="primary-btn" href="/messagerie">

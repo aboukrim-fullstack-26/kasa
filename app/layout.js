@@ -10,6 +10,7 @@
 import './globals.css';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
+import Providers from '@/components/Providers';
 
 /** @type {import('next').Metadata} */
 export const metadata = {
@@ -60,16 +61,18 @@ export default function RootLayout({ children }) {
         />
       </head>
       <body>
-        <div className="app">
-          <a href="#main-content" className="skip-link">
-            Aller au contenu principal
-          </a>
-          <Header />
-          <main id="main-content" className="main-content" tabIndex={-1}>
-            {children}
-          </main>
-          <Footer />
-        </div>
+        <Providers>
+          <div className="app">
+            <a href="#main-content" className="skip-link">
+              Aller au contenu principal
+            </a>
+            <Header />
+            <main id="main-content" className="main-content" tabIndex={-1}>
+              {children}
+            </main>
+            <Footer />
+          </div>
+        </Providers>
       </body>
     </html>
   );

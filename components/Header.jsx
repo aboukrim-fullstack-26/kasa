@@ -2,9 +2,11 @@
  * @module components/Header
  * @description Composant Header réutilisable – barre de navigation principale.
  * Affiche un "pill" desktop centré (nav gauche · logo · nav droite) et
- * une barre mobile avec menu burger. C'est un Client Component car il
- * gère l'état d'ouverture du menu mobile (useState) et la détection
- * du pathname actif (usePathname).
+ * une barre mobile avec menu burger. Affiche l'état de connexion de
+ * l'utilisateur et adapte les liens en conséquence.
+ *
+ * Client Component : gère l'état du menu mobile, le pathname actif et
+ * l'état d'authentification via useAuth().
  */
 'use client';
 
@@ -12,6 +14,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
+import { useAuth } from '@/lib/AuthContext';
 import MobileMenu from './MobileMenu';
 
 /**
@@ -21,8 +24,8 @@ import MobileMenu from './MobileMenu';
 export default function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
   const pathname = usePathname();
+  const { isAuthenticated, user, logout } = useAuth();
 
-  /** Détermine si un lien est actif en comparant le pathname courant */
   const isActive = (href) => pathname === href;
 
   return (
@@ -50,6 +53,21 @@ export default function Header() {
           <Link className={`icon-link${isActive('/messagerie') ? ' active' : ''}`} href="/messagerie" aria-label="Accéder à la messagerie">
             💬
           </Link>
+          <span className="separator" aria-hidden="true" />
+          {isAuthenticated ? (
+            <button
+              className="nav-cta"
+              onClick={logout}
+              style={{ background: 'none', border: 'none', cursor: 'pointer' }}
+              aria-label="Se déconnecter"
+            >
+              {user?.name || 'Déconnexion'} ✕
+            </button>
+          ) : (
+            <Link className={`nav-cta${isActive('/connexion') ? ' active' : ''}`} href="/connexion">
+              Connexion
+            </Link>
+          )}
         </nav>
       </div>
 
@@ -70,7 +88,6 @@ export default function Header() {
         </button>
       </div>
 
-      {/* ── Mobile menu overlay ── */}
       <MobileMenu open={menuOpen} onClose={() => setMenuOpen(false)} />
     </header>
   );
