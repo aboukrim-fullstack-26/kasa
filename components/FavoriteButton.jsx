@@ -1,112 +1,91 @@
 /**
  * @module components/FavoriteButton
- * @description Bouton "favori" réutilisable (cœur) avec double stratégie :
+ * @description Bouton "favori" réutilisable (cœur) utilisant le FavoritesContext.
  *
- * - **Utilisateur non connecté** : persiste dans le localStorage (mode offline/mock).
- * - **Utilisateur connecté** : appelle l'API Express.js pour persister en BDD
- *   (POST/DELETE /api/properties/:id/favorite) ET synchronise le localStorage.
+ * L'état favori est géré par le Context React (FavoritesProvider) qui
+ * synchronise automatiquement avec le localStorage. Quand l'utilisateur
+ * est connecté, un appel API est aussi effectué en arrière-plan.
  *
- * Expose deux variantes visuelles : `small` (carte) et `large` (page détail).
- * Client Component (accès au localStorage, useAuth, état local).
+ * Deux variantes visuelles : `small` (carte) et `large` (page détail).
+ * Client Component (accès au Context, useAuth, interactions).
+ *
+ * Répond à l'exigence du backlog : "Stockage local avec Context ET localStorage".
  */
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useCallback } from 'react';
+import { useFavorites } from '@/lib/FavoritesContext';
 import { useAuth } from '@/lib/AuthContext';
 import { addFavoriteApi, removeFavoriteApi } from '@/lib/api';
 
-/** @constant {string} Clé localStorage pour les IDs favoris */
-const FAVORITES_KEY = 'kasa:favorites';
-
 /**
- * Lit la liste des IDs favoris depuis le localStorage.
- * @returns {string[]} Tableau d'identifiants de propriétés
+ * Lecture des favoris depuis le localStorage (pour les tests uniquement).
+ * En production, utiliser le hook useFavorites().
+ * @returns {string[]}
  */
 export function readFavorites() {
   if (typeof window === 'undefined') return [];
   try {
-    const raw = localStorage.getItem(FAVORITES_KEY);
+    const raw = localStorage.getItem('kasa:favorites');
     const arr = raw ? JSON.parse(raw) : [];
     return Array.isArray(arr) ? arr.filter((x) => typeof x === 'string') : [];
-  } catch {
-    return [];
-  }
+  } catch { return []; }
 }
 
 /**
- * Écrit la liste des IDs favoris dans le localStorage.
- * @param {string[]} ids - Tableau d'identifiants à persister
+ * Écriture des favoris dans le localStorage (pour les tests uniquement).
+ * @param {string[]} ids
  */
 export function writeFavorites(ids) {
   if (typeof window === 'undefined') return;
-  localStorage.setItem(FAVORITES_KEY, JSON.stringify(ids));
+  localStorage.setItem('kasa:favorites', JSON.stringify(ids));
 }
 
 /**
- * Bouton favori avec persistance localStorage + API.
+ * Bouton favori avec Context + localStorage + API.
  * @param {{ id: string, variant?: 'small' | 'large' }} props
  * @returns {JSX.Element}
  */
 export default function FavoriteButton({ id, variant = 'small' }) {
-  const [active, setActive] = useState(false);
+  const { isFavorite, toggleFavorite } = useFavorites();
   const { isAuthenticated, token } = useAuth();
+  const active = isFavorite(id);
 
-  useEffect(() => {
-    setActive(readFavorites().includes(id));
-  }, [id]);
-
-  /** Bascule l'état favori (localStorage + API si connecté) */
+  /** Bascule l'état favori (Context + localStorage + API si connecté) */
   const toggle = useCallback(
     async (e) => {
       e.preventDefault();
       e.stopPropagation();
-      const favs = readFavorites();
-      const willAdd = !favs.includes(id);
-      const next = willAdd ? [...favs, id] : favs.filter((x) => x !== id);
-      writeFavorites(next);
-      setActive(willAdd);
-      window.dispatchEvent(new Event('favorites-changed'));
+      const willAdd = !active;
+      toggleFavorite(id);
 
       // Synchronise avec l'API si l'utilisateur est connecté
       if (isAuthenticated && token) {
         try {
-          if (willAdd) {
-            await addFavoriteApi(id, token);
-          } else {
-            await removeFavoriteApi(id, token);
-          }
+          if (willAdd) await addFavoriteApi(id, token);
+          else await removeFavoriteApi(id, token);
         } catch {
-          // Silencieux : le localStorage reste la source de vérité locale
+          // Silencieux : le Context/localStorage reste la source de vérité locale
         }
       }
     },
-    [id, isAuthenticated, token],
+    [id, active, isAuthenticated, token, toggleFavorite],
   );
 
   if (variant === 'large') {
     return (
-      <button
-        type="button"
-        className={`favorite-large${active ? ' active' : ''}`}
-        onClick={toggle}
-        aria-label={active ? 'Retirer des favoris' : 'Ajouter aux favoris'}
-        aria-pressed={active}
-        data-testid="favorite-button"
-      >
+      <button type="button" className={`favorite-large${active ? ' active' : ''}`}
+        onClick={toggle} aria-label={active ? 'Retirer des favoris' : 'Ajouter aux favoris'}
+        aria-pressed={active} data-testid="favorite-button">
         {active ? '♥' : '♡'} Favori
       </button>
     );
   }
 
   return (
-    <button
-      type="button"
-      className={`heart-btn${active ? ' active' : ''}`}
-      onClick={toggle}
-      aria-label={active ? 'Retirer des favoris' : 'Ajouter aux favoris'}
-      aria-pressed={active}
-      data-testid="favorite-button"
-    >
+    <button type="button" className={`heart-btn${active ? ' active' : ''}`}
+      onClick={toggle} aria-label={active ? 'Retirer des favoris' : 'Ajouter aux favoris'}
+      aria-pressed={active} data-testid="favorite-button">
       {active ? '♥' : '♡'}
     </button>
   );

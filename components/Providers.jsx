@@ -1,13 +1,14 @@
 /**
  * @module components/Providers
  * @description Wrapper de providers côté client.
- * Regroupe tous les Context Providers (auth, thème, etc.) dans un seul
- * composant utilisé par le layout racine. Cela permet de garder le layout
- * comme Server Component tout en fournissant les contextes React nécessaires.
+ * Regroupe AuthProvider et FavoritesProvider dans un seul composant
+ * utilisé par le layout racine. Cela permet de garder le layout
+ * comme Server Component tout en fournissant les contextes React.
  */
 'use client';
 
 import { AuthProvider } from '@/lib/AuthContext';
+import { FavoritesProvider } from '@/lib/FavoritesContext';
 
 /**
  * Enveloppe les children avec tous les providers client.
@@ -17,7 +18,9 @@ import { AuthProvider } from '@/lib/AuthContext';
 export default function Providers({ children }) {
   return (
     <AuthProvider>
-      {children}
+      <FavoritesProvider>
+        {children}
+      </FavoritesProvider>
     </AuthProvider>
   );
 }

@@ -1,17 +1,13 @@
 /**
  * @module app/favoris/FavoritesGrid
- * @description Grille de favoris filtrée côté client.
- * Lit les IDs favoris du localStorage, puis filtre la liste des propriétés
- * reçue en prop pour n'afficher que celles marquées comme favorites.
- *
- * Écoute l'événement custom "favorites-changed" pour se mettre à jour
- * en temps réel lorsqu'un favori est ajouté/retiré depuis un autre composant.
+ * @description Grille de favoris filtrée via le FavoritesContext.
+ * Utilise le Context (et non localStorage directement) pour lire
+ * les IDs favoris, conformément au backlog Sprint 1.
  */
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
 import PropertyCard from '@/components/PropertyCard';
-import { readFavorites } from '@/components/FavoriteButton';
+import { useFavorites } from '@/lib/FavoritesContext';
 
 /**
  * Grille affichant uniquement les propriétés favorites.
@@ -19,22 +15,7 @@ import { readFavorites } from '@/components/FavoriteButton';
  * @returns {JSX.Element}
  */
 export default function FavoritesGrid({ properties }) {
-  const [favoriteIds, setFavoriteIds] = useState([]);
-
-  /** Recharge les favoris depuis le localStorage */
-  const refresh = useCallback(() => {
-    setFavoriteIds(readFavorites());
-  }, []);
-
-  useEffect(() => {
-    refresh();
-    window.addEventListener('favorites-changed', refresh);
-    window.addEventListener('storage', refresh);
-    return () => {
-      window.removeEventListener('favorites-changed', refresh);
-      window.removeEventListener('storage', refresh);
-    };
-  }, [refresh]);
+  const { favoriteIds } = useFavorites();
 
   const filtered = properties.filter((p) => favoriteIds.includes(p.id));
 

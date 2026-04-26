@@ -836,3 +836,48 @@ button, input, textarea { font: inherit; }
     scroll-behavior: auto !important;
   }
 }
+
+/* ── Collapse / Accordéon ── */
+.collapse-wrapper {
+  margin-bottom: 8px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--soft);
+}
+.collapse-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 16px 20px;
+  border: 0;
+  background: var(--primary);
+  color: white;
+  cursor: pointer;
+  font-size: 15px;
+  font-weight: 600;
+  font-family: inherit;
+  border-radius: 12px;
+  transition: background .2s ease;
+}
+.collapse-header:hover { background: var(--primary-dark); }
+.collapse-chevron {
+  font-size: 22px;
+  font-weight: 700;
+  transition: transform .3s ease;
+  display: inline-block;
+}
+.collapse-chevron.open { transform: rotate(90deg); }
+.collapse-body {
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height .35s ease;
+}
+.collapse-inner {
+  padding: 18px 20px;
+  font-size: 14px;
+  color: var(--muted);
+  line-height: 1.65;
+}
+.collapse-inner p { margin: 0; }
+.collapse-inner .pill-list { margin: 0; }

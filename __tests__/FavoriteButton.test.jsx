@@ -1,25 +1,30 @@
 /**
  * @module __tests__/FavoriteButton.test
- * @description Tests unitaires du composant FavoriteButton (favoris).
- * Vérifie le rendu initial, le toggle d'état, la persistance dans le
- * localStorage et la gestion de plusieurs instances indépendantes.
- *
+ * @description Tests unitaires du composant FavoriteButton.
+ * Vérifie le rendu, le toggle via le FavoritesContext,
+ * la persistance localStorage et les variantes visuelles.
  * Chaque test contient au moins un expect().
  */
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import FavoriteButton, { readFavorites, writeFavorites } from '@/components/FavoriteButton';
 
-// Mock du contexte d'authentification
-jest.mock('@/lib/AuthContext', () => ({
-  useAuth: () => ({
-    isAuthenticated: false,
-    token: null,
-    user: null,
+// Mock du FavoritesContext
+let mockIsFavorite = false;
+const mockToggleFavorite = jest.fn();
+
+jest.mock('@/lib/FavoritesContext', () => ({
+  useFavorites: () => ({
+    isFavorite: () => mockIsFavorite,
+    toggleFavorite: mockToggleFavorite,
+    favoriteIds: mockIsFavorite ? ['test-1'] : [],
   }),
 }));
 
-// Mock des appels API favoris
+jest.mock('@/lib/AuthContext', () => ({
+  useAuth: () => ({ isAuthenticated: false, token: null, user: null }),
+}));
+
 jest.mock('@/lib/api', () => ({
   addFavoriteApi: jest.fn(),
   removeFavoriteApi: jest.fn(),
@@ -35,73 +40,47 @@ const localStorageMock = (() => {
     clear: jest.fn(() => { store = {}; }),
   };
 })();
-
 Object.defineProperty(window, 'localStorage', { value: localStorageMock });
 
 const originalDispatchEvent = window.dispatchEvent;
-beforeAll(() => {
-  window.dispatchEvent = jest.fn();
-});
-afterAll(() => {
-  window.dispatchEvent = originalDispatchEvent;
-});
+beforeAll(() => { window.dispatchEvent = jest.fn(); });
+afterAll(() => { window.dispatchEvent = originalDispatchEvent; });
 
 beforeEach(() => {
   localStorageMock.clear();
   jest.clearAllMocks();
+  mockIsFavorite = false;
 });
 
 describe('FavoriteButton', () => {
-  it('s\'affiche avec le cœur vide par défaut', () => {
+  it('affiche le cœur vide par défaut (via Context)', () => {
     render(<FavoriteButton id="test-1" />);
     const btn = screen.getByTestId('favorite-button');
     expect(btn).toHaveTextContent('♡');
     expect(btn).toHaveAttribute('aria-pressed', 'false');
   });
 
-  it('bascule vers le cœur plein après un clic', () => {
+  it('appelle toggleFavorite du Context au clic', () => {
     render(<FavoriteButton id="test-1" />);
     const btn = screen.getByTestId('favorite-button');
-
     act(() => { fireEvent.click(btn); });
+    expect(mockToggleFavorite).toHaveBeenCalledWith('test-1');
+  });
 
+  it('affiche le cœur plein quand isFavorite retourne true', () => {
+    mockIsFavorite = true;
+    render(<FavoriteButton id="test-1" />);
+    const btn = screen.getByTestId('favorite-button');
     expect(btn).toHaveTextContent('♥');
     expect(btn).toHaveAttribute('aria-pressed', 'true');
   });
 
-  it('revient au cœur vide après un deuxième clic (toggle)', () => {
-    render(<FavoriteButton id="test-1" />);
+  it('empêche la propagation du click (ne navigue pas)', () => {
+    const handleClick = jest.fn();
+    render(<div onClick={handleClick}><FavoriteButton id="test-stop" /></div>);
     const btn = screen.getByTestId('favorite-button');
-
     act(() => { fireEvent.click(btn); });
-    act(() => { fireEvent.click(btn); });
-
-    expect(btn).toHaveTextContent('♡');
-    expect(btn).toHaveAttribute('aria-pressed', 'false');
-  });
-
-  it('persiste les favoris dans le localStorage', () => {
-    render(<FavoriteButton id="test-persist" />);
-    const btn = screen.getByTestId('favorite-button');
-
-    act(() => { fireEvent.click(btn); });
-
-    expect(localStorageMock.setItem).toHaveBeenCalled();
-    const stored = JSON.parse(localStorageMock.setItem.mock.calls.at(-1)[1]);
-    expect(stored).toContain('test-persist');
-  });
-
-  it('retire l\'id du localStorage quand on désactive le favori', () => {
-    localStorageMock.setItem('kasa:favorites', JSON.stringify(['test-remove']));
-
-    render(<FavoriteButton id="test-remove" />);
-    const btn = screen.getByTestId('favorite-button');
-
-    act(() => { fireEvent.click(btn); });
-
-    const lastCall = localStorageMock.setItem.mock.calls.at(-1);
-    const stored = JSON.parse(lastCall[1]);
-    expect(stored).not.toContain('test-remove');
+    expect(handleClick).not.toHaveBeenCalled();
   });
 
   it('affiche la variante large avec le texte "Favori"', () => {
@@ -110,12 +89,10 @@ describe('FavoriteButton', () => {
     expect(btn).toHaveTextContent('♡ Favori');
   });
 
-  it('affiche "♥ Favori" en variante large après activation', () => {
+  it('affiche "♥ Favori" en variante large quand actif', () => {
+    mockIsFavorite = true;
     render(<FavoriteButton id="test-lg2" variant="large" />);
     const btn = screen.getByTestId('favorite-button');
-
-    act(() => { fireEvent.click(btn); });
-
     expect(btn).toHaveTextContent('♥ Favori');
   });
 
@@ -130,17 +107,20 @@ describe('FavoriteButton', () => {
     expect(result).toEqual(['a', 'b', 'c']);
   });
 
-  it('empêche la propagation de l\'événement click (ne navigue pas)', () => {
-    const handleClick = jest.fn();
-    render(
-      <div onClick={handleClick}>
-        <FavoriteButton id="test-stop" />
-      </div>
+  it('writeFavorites persiste dans le localStorage', () => {
+    writeFavorites(['x', 'y']);
+    expect(localStorageMock.setItem).toHaveBeenCalledWith(
+      'kasa:favorites',
+      JSON.stringify(['x', 'y'])
     );
-    const btn = screen.getByTestId('favorite-button');
+  });
 
-    act(() => { fireEvent.click(btn); });
+  it('a le bon aria-label selon l\'état', () => {
+    const { rerender } = render(<FavoriteButton id="test-aria" />);
+    expect(screen.getByTestId('favorite-button')).toHaveAttribute('aria-label', 'Ajouter aux favoris');
 
-    expect(handleClick).not.toHaveBeenCalled();
+    mockIsFavorite = true;
+    rerender(<FavoriteButton id="test-aria" />);
+    expect(screen.getByTestId('favorite-button')).toHaveAttribute('aria-label', 'Retirer des favoris');
   });
 });

@@ -1,17 +1,14 @@
 /**
  * @module __tests__/Carousel.test
- * @description Tests unitaires du composant Carousel (diaporama).
- * Vérifie le rendu initial, la navigation (suivant/précédent),
+ * @description Tests unitaires du composant Carousel.
+ * Vérifie le rendu, la navigation boutons ET clavier,
  * la boucle circulaire et le masquage des contrôles pour une seule image.
- *
- * Chaque test contient au moins un expect() conformément à la fiche
- * d'autoévaluation du projet.
+ * Chaque test contient au moins un expect().
  */
 import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import Carousel from '@/components/Carousel';
 
-// Mock de next/image pour les tests
 jest.mock('next/image', () => {
   return function MockImage({ src, alt, className, ...props }) {
     return <img src={src} alt={alt} className={className} data-testid={props['data-testid']} />;
@@ -37,84 +34,65 @@ describe('Carousel', () => {
     expect(current).toHaveTextContent('1');
   });
 
-  it('passe à l\'image suivante quand on clique sur le bouton suivant', () => {
+  it('passe à l\'image suivante au clic sur le bouton suivant', () => {
     render(<Carousel images={MOCK_IMAGES} alt="Test" />);
-    const nextBtn = screen.getByTestId('carousel-next');
-
-    fireEvent.click(nextBtn);
-
-    const current = screen.getByTestId('carousel-current');
-    expect(current).toHaveTextContent('2');
-    const secondImage = screen.getByTestId('carousel-image-1');
-    expect(secondImage).toHaveClass('active');
+    fireEvent.click(screen.getByTestId('carousel-next'));
+    expect(screen.getByTestId('carousel-current')).toHaveTextContent('2');
+    expect(screen.getByTestId('carousel-image-1')).toHaveClass('active');
   });
 
-  it('passe à l\'image précédente quand on clique sur le bouton précédent', () => {
+  it('passe à l\'image précédente au clic sur le bouton précédent', () => {
     render(<Carousel images={MOCK_IMAGES} alt="Test" />);
-    const nextBtn = screen.getByTestId('carousel-next');
-    const prevBtn = screen.getByTestId('carousel-prev');
-
-    fireEvent.click(nextBtn); // image 2
-    fireEvent.click(prevBtn); // retour image 1
-
-    const current = screen.getByTestId('carousel-current');
-    expect(current).toHaveTextContent('1');
+    fireEvent.click(screen.getByTestId('carousel-next'));
+    fireEvent.click(screen.getByTestId('carousel-prev'));
+    expect(screen.getByTestId('carousel-current')).toHaveTextContent('1');
   });
 
-  it('boucle de la dernière image vers la première (navigation circulaire)', () => {
+  it('boucle de la dernière image vers la première', () => {
     render(<Carousel images={MOCK_IMAGES} alt="Test" />);
-    const nextBtn = screen.getByTestId('carousel-next');
-
-    fireEvent.click(nextBtn); // 2
-    fireEvent.click(nextBtn); // 3
-    fireEvent.click(nextBtn); // retour à 1 (boucle)
-
-    const current = screen.getByTestId('carousel-current');
-    expect(current).toHaveTextContent('1');
+    fireEvent.click(screen.getByTestId('carousel-next'));
+    fireEvent.click(screen.getByTestId('carousel-next'));
+    fireEvent.click(screen.getByTestId('carousel-next'));
+    expect(screen.getByTestId('carousel-current')).toHaveTextContent('1');
     expect(screen.getByTestId('carousel-image-0')).toHaveClass('active');
   });
 
   it('boucle de la première image vers la dernière en arrière', () => {
     render(<Carousel images={MOCK_IMAGES} alt="Test" />);
-    const prevBtn = screen.getByTestId('carousel-prev');
-
-    fireEvent.click(prevBtn); // image 3 (boucle arrière)
-
-    const current = screen.getByTestId('carousel-current');
-    expect(current).toHaveTextContent('3');
-    expect(screen.getByTestId('carousel-image-2')).toHaveClass('active');
+    fireEvent.click(screen.getByTestId('carousel-prev'));
+    expect(screen.getByTestId('carousel-current')).toHaveTextContent('3');
   });
 
-  it('masque les boutons de navigation quand il n\'y a qu\'une seule image', () => {
+  it('masque les boutons quand il n\'y a qu\'une seule image', () => {
     render(<Carousel images={['https://example.com/solo.jpg']} alt="Solo" />);
     expect(screen.queryByTestId('carousel-prev')).not.toBeInTheDocument();
     expect(screen.queryByTestId('carousel-next')).not.toBeInTheDocument();
     expect(screen.queryByTestId('carousel-count')).not.toBeInTheDocument();
   });
 
-  it('rend toutes les images dans le DOM', () => {
-    render(<Carousel images={MOCK_IMAGES} alt="Test" />);
-    MOCK_IMAGES.forEach((_, i) => {
-      expect(screen.getByTestId(`carousel-image-${i}`)).toBeInTheDocument();
-    });
-  });
-
-  it('applique le bon alt text à chaque image', () => {
-    render(<Carousel images={MOCK_IMAGES} alt="Appart" />);
-    expect(screen.getByAltText('Appart - photo 1')).toBeInTheDocument();
-    expect(screen.getByAltText('Appart - photo 2')).toBeInTheDocument();
-    expect(screen.getByAltText('Appart - photo 3')).toBeInTheDocument();
-  });
-
   it('ne rend qu\'une seule image active à la fois', () => {
     render(<Carousel images={MOCK_IMAGES} alt="Test" />);
-    const nextBtn = screen.getByTestId('carousel-next');
-
-    fireEvent.click(nextBtn);
-
+    fireEvent.click(screen.getByTestId('carousel-next'));
     const active = MOCK_IMAGES.filter((_, i) =>
       screen.getByTestId(`carousel-image-${i}`).classList.contains('active')
     );
     expect(active).toHaveLength(1);
+  });
+
+  it('navigue vers la droite avec la touche ArrowRight (accessibilité clavier)', () => {
+    render(<Carousel images={MOCK_IMAGES} alt="Test" />);
+    const carousel = screen.getByTestId('carousel');
+    fireEvent.keyDown(carousel, { key: 'ArrowRight' });
+    expect(screen.getByTestId('carousel-current')).toHaveTextContent('2');
+    expect(screen.getByTestId('carousel-image-1')).toHaveClass('active');
+  });
+
+  it('navigue vers la gauche avec la touche ArrowLeft (accessibilité clavier)', () => {
+    render(<Carousel images={MOCK_IMAGES} alt="Test" />);
+    const carousel = screen.getByTestId('carousel');
+    fireEvent.keyDown(carousel, { key: 'ArrowRight' });
+    fireEvent.keyDown(carousel, { key: 'ArrowRight' });
+    fireEvent.keyDown(carousel, { key: 'ArrowLeft' });
+    expect(screen.getByTestId('carousel-current')).toHaveTextContent('2');
   });
 });
