@@ -1,160 +1,156 @@
-/**
- * @module app/messagerie/ChatClient
- * @description Interface de chat complète côté client.
- * Gère la liste des conversations, l'affichage des messages et l'envoi
- * de nouveaux messages. Les données sont stockées localement (state React).
- * En production, cette logique serait connectée à l'API Express.js via WebSocket.
- *
- * Client Component obligatoire : gère des événements utilisateur et un état complexe.
- */
 'use client';
-
-import { useState, useRef, useEffect } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { useAuth } from '@/lib/AuthContext';
+import { getConversations, getMessagesWith, sendMessage } from '@/lib/api';
+import ProtectedRoute from '@/components/ProtectedRoute';
+import Image from 'next/image';
 import Link from 'next/link';
 
-/** Données initiales des conversations (mock) */
-const INITIAL_CONVERSATIONS = [
-  {
-    id: 1,
-    name: 'Nathalie Jean',
-    preview: 'Bonjour, votre appartement est-il disp...',
-    time: '11:04',
-    unread: true,
-    messages: [
-      { id: 1, from: 'them', author: 'Nathalie Jean', text: 'Bonjour, votre appartement est-il disponible pour le week-end du 12 au 14 octobre ?', time: '11:04' },
-      { id: 2, from: 'mine', author: 'Vous', text: 'Bonjour, oui il est encore disponible pour ces dates.', time: '11:06' },
-      { id: 3, from: 'them', author: 'Nathalie Jean', text: "Parfait, est-ce qu'une arrivée tardive est possible ?", time: '11:08' },
-      { id: 4, from: 'mine', author: 'Vous', text: "Oui, je peux vous laisser les instructions d'arrivée autonome.", time: '11:10' },
-    ],
-  },
-  {
-    id: 2,
-    name: 'Della Case',
-    preview: 'La réservation est confirmée.',
-    time: 'Hier',
-    unread: true,
-    messages: [
-      { id: 1, from: 'them', author: 'Della Case', text: 'La réservation est confirmée. Bienvenue !', time: '10:20' },
-    ],
-  },
-  {
-    id: 3,
-    name: 'Franck Maher',
-    preview: 'Vous pouvez arriver à partir de 16h.',
-    time: 'Lun.',
-    unread: false,
-    messages: [
-      { id: 1, from: 'them', author: 'Franck Maher', text: 'Vous pouvez arriver à partir de 16h.', time: '14:30' },
-    ],
-  },
-  {
-    id: 4,
-    name: 'Support Kasa',
-    preview: 'Bienvenue sur Kasa.',
-    time: 'Ven.',
-    unread: false,
-    messages: [
-      { id: 1, from: 'them', author: 'Support Kasa', text: 'Bienvenue sur Kasa ! N\'hésitez pas à nous contacter si vous avez des questions.', time: '09:00' },
-    ],
-  },
-];
-
-/**
- * Interface de messagerie complète.
- * @returns {JSX.Element}
- */
 export default function ChatClient() {
-  const [conversations, setConversations] = useState(INITIAL_CONVERSATIONS);
-  const [activeId, setActiveId] = useState(1);
+  return <ProtectedRoute><ChatContent /></ProtectedRoute>;
+}
+
+function ChatContent() {
+  const { user, token } = useAuth();
+  const searchParams = useSearchParams();
+  const [conversations, setConversations] = useState([]);
+  const [activeId, setActiveId] = useState(null);
+  const [messages, setMessages] = useState([]);
   const [input, setInput] = useState('');
+  const [loading, setLoading] = useState(true);
   const messagesRef = useRef(null);
 
-  const active = conversations.find((c) => c.id === activeId);
+  // ID destinataire passé via ?to=X&property=Y (depuis page propriété)
+  const toId = searchParams.get('to');
+  const propertyId = searchParams.get('property');
 
-  /* Scroll automatique vers le dernier message */
-  useEffect(() => {
-    if (messagesRef.current) {
-      messagesRef.current.scrollTop = messagesRef.current.scrollHeight;
+  // Charge les conversations
+  const loadConvs = useCallback(async () => {
+    if (!token) return;
+    const convs = await getConversations(token);
+    setConversations(convs);
+    setLoading(false);
+    // Si ?to= est présent, ouvrir cette conversation
+    if (toId) {
+      setActiveId(Number(toId));
+    } else if (convs.length > 0 && !activeId) {
+      setActiveId(convs[0].other_id);
     }
-  }, [active?.messages.length]);
+  }, [token, toId]);
 
-  /**
-   * Envoie un nouveau message dans la conversation active.
-   * @param {React.FormEvent} e
-   */
-  const handleSend = (e) => {
+  useEffect(() => { loadConvs(); }, [loadConvs]);
+
+  // Charge les messages quand on change de conversation
+  useEffect(() => {
+    if (!activeId || !token) return;
+    getMessagesWith(activeId, token).then(msgs => {
+      setMessages(msgs);
+      setTimeout(() => {
+        if (messagesRef.current) messagesRef.current.scrollTop = messagesRef.current.scrollHeight;
+      }, 50);
+    });
+  }, [activeId, token]);
+
+  const activeConv = conversations.find(c => c.other_id === activeId);
+
+  const handleSend = async (e) => {
     e.preventDefault();
     const text = input.trim();
-    if (!text) return;
-
-    const now = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-    const newMsg = { id: Date.now(), from: 'mine', author: 'Vous', text, time: now };
-
-    setConversations((prev) =>
-      prev.map((conv) =>
-        conv.id === activeId
-          ? { ...conv, messages: [...conv.messages, newMsg], preview: text, time: now }
-          : conv,
-      ),
-    );
-    setInput('');
+    if (!text || !activeId) return;
+    try {
+      const msg = await sendMessage(activeId, text, propertyId || null, token);
+      setMessages(prev => [...prev, msg]);
+      setInput('');
+      loadConvs(); // refresh sidebar
+      setTimeout(() => {
+        if (messagesRef.current) messagesRef.current.scrollTop = messagesRef.current.scrollHeight;
+      }, 50);
+    } catch (err) { console.error(err); }
   };
+
+  // Envoi via Enter
+  const handleKey = (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend(e); }
+  };
+
+  if (loading) return <div className="empty-state">Chargement des conversations...</div>;
 
   return (
     <div className="message-page">
       <Link href="/" className="back-link">← Retour</Link>
       <div className="message-container" role="region" aria-label="Messagerie">
-        {/* ── Liste des conversations ── */}
-        <aside className="message-list" aria-label="Liste des conversations">
+        {/* Liste des conversations */}
+        <aside className="message-list" aria-label="Conversations">
           <header><h1>Messages</h1></header>
-          {conversations.map((conv) => (
-            <button
-              key={conv.id}
-              className={`conversation${conv.id === activeId ? ' active' : ''}`}
-              type="button"
-              onClick={() => setActiveId(conv.id)}
-            >
-              <span className="avatar" />
+          {conversations.length === 0 && (
+            <p style={{padding:'20px 24px',color:'var(--muted)',fontSize:14}}>
+              Aucune conversation. Contactez un hôte depuis une annonce.
+            </p>
+          )}
+          {conversations.map(conv => (
+            <button key={conv.other_id}
+              className={`conversation${conv.other_id === activeId ? ' active' : ''}`}
+              type="button" onClick={() => setActiveId(conv.other_id)}>
+              {conv.other_picture ? (
+                <Image src={conv.other_picture} alt={conv.other_name} width={40} height={40}
+                  style={{borderRadius:6,objectFit:'cover'}} />
+              ) : <span className="avatar" />}
               <span>
-                <strong>{conv.name}</strong>
-                <small>{conv.preview}</small>
+                <strong>{conv.other_name}</strong>
+                <small>{conv.last_message}</small>
               </span>
-              <em>{conv.time}</em>
-              {conv.unread && <i />}
+              <em>{new Date(conv.last_time).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})}</em>
+              {conv.unread > 0 && <i />}
             </button>
           ))}
+          {/* Si ?to= et pas encore de conversation avec cette personne */}
+          {toId && !conversations.find(c => c.other_id === Number(toId)) && (
+            <button className="conversation active" type="button">
+              <span className="avatar" />
+              <span><strong>Nouvelle conversation</strong><small>Envoyez votre premier message</small></span>
+            </button>
+          )}
         </aside>
 
-        {/* ── Détail de la conversation ── */}
+        {/* Zone de chat */}
         <section className="chat-detail" aria-label="Conversation">
-          <div className="messages-wrap" ref={messagesRef}>
-            {active?.messages.map((msg) => (
-              <div key={msg.id} className={`message-row ${msg.from === 'mine' ? 'mine' : 'theirs'}`}>
-                <span className="msg-avatar" />
-                <div>
-                  <small>{msg.author} • {msg.time}</small>
-                  <p>{msg.text}</p>
-                </div>
+          {activeId ? (
+            <>
+              <div className="messages-wrap" ref={messagesRef}>
+                {messages.length === 0 && (
+                  <p style={{textAlign:'center',color:'var(--muted)',margin:'auto',fontSize:14}}>
+                    Envoyez votre premier message !
+                  </p>
+                )}
+                {messages.map(msg => (
+                  <div key={msg.id} className={`message-row ${msg.sender_id === user.id ? 'mine' : 'theirs'}`}>
+                    {msg.sender_picture ? (
+                      <Image src={msg.sender_picture} alt="" width={40} height={40}
+                        style={{borderRadius:6,objectFit:'cover',minWidth:40}} />
+                    ) : <span className="msg-avatar" />}
+                    <div>
+                      <small>
+                        {msg.sender_name || (msg.sender_id === user.id ? 'Vous' : activeConv?.other_name || 'Hôte')} •{' '}
+                        {new Date(msg.created_at).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}
+                      </small>
+                      <p>{msg.content}</p>
+                    </div>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
-          <form className="chat-form" onSubmit={handleSend}>
-            <label className="sr-only" htmlFor="message-input">Envoyer un message</label>
-            <textarea
-              id="message-input"
-              rows={1}
-              placeholder="Envoyer un message"
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && !e.shiftKey) {
-                  e.preventDefault();
-                  handleSend(e);
-                }
-              }}
-            />
-            <button type="submit" aria-label="Envoyer">↑</button>
-          </form>
+              <form className="chat-form" onSubmit={handleSend}>
+                <label className="sr-only" htmlFor="msg-input">Message</label>
+                <textarea id="msg-input" rows={1} placeholder="Écrire un message..." value={input}
+                  onChange={e=>setInput(e.target.value)} onKeyDown={handleKey} />
+                <button type="submit" aria-label="Envoyer">↑</button>
+              </form>
+            </>
+          ) : (
+            <div style={{display:'flex',alignItems:'center',justifyContent:'center',flex:1,color:'var(--muted)',fontSize:15}}>
+              Sélectionnez une conversation
+            </div>
+          )}
         </section>
       </div>
     </div>
