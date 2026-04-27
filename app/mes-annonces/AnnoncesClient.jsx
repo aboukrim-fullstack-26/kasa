@@ -1,10 +1,9 @@
 'use client';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useAuth } from '@/lib/AuthContext';
-import { getProperties, createProperty, updateProperty, deleteProperty, generateSlug } from '@/lib/api';
+import { getProperties, createProperty, updateProperty, deleteProperty, generateSlug, uploadImage } from '@/lib/api';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import Pagination from '@/components/Pagination';
-import ImageUpload from '@/components/ImageUpload';
 import Link from 'next/link';
 import Image from 'next/image';
 
@@ -31,42 +30,38 @@ function AnnoncesContent() {
 
   const load = async () => {
     const all = await getProperties();
-    const mine = user.role === 'admin' ? all : all.filter(p => {
-      const hid = p.host?.id || p.host_id;
-      return hid === user.id;
-    });
-    setProperties(mine);
-    setLoading(false);
+    const mine = user.role === 'admin' ? all : all.filter(p => (p.host?.id || p.host_id) === user.id);
+    setProperties(mine); setLoading(false);
   };
   useEffect(() => { load(); }, []);
 
   const handleDelete = async (id) => {
     if (!confirm('Supprimer cette annonce ?')) return;
-    try { await deleteProperty(id, token); setFeedback({ type:'success', message:'Annonce supprimée.' }); load(); }
-    catch (err) { setFeedback({ type:'error', message:err.message }); }
+    try { await deleteProperty(id, token); setFeedback({type:'success',message:'Annonce supprimée.'}); load(); }
+    catch (err) { setFeedback({type:'error',message:err.message}); }
   };
 
   if (loading) return <div className="empty-state">Chargement...</div>;
-  const paginated = properties.slice((page - 1) * perPage, page * perPage);
+  const paginated = properties.slice((page-1)*perPage, page*perPage);
 
   return (
     <div className="add-page">
       <Link href="/" className="back-link">← Retour</Link>
       {editing ? (
-        <PropertyFormFull initial={editing === 'new' ? null : editing} token={token} userId={user.id}
-          onDone={() => { setEditing(null); load(); }} onCancel={() => setEditing(null)} setFeedback={setFeedback} />
+        <PropertyForm initial={editing==='new'?null:editing} token={token} userId={user.id}
+          onDone={()=>{setEditing(null);load();}} onCancel={()=>setEditing(null)} setFeedback={setFeedback} />
       ) : (
         <>
           <div className="add-header">
             <h1>Mes annonces</h1>
-            <button className="submit-top" onClick={() => setEditing('new')}>+ Ajouter un logement</button>
+            <button className="submit-top" onClick={()=>setEditing('new')}>+ Ajouter un logement</button>
           </div>
           {feedback && <p className={`form-feedback${feedback.type==='error'?' error':''}`}>{feedback.message}</p>}
-          {properties.length === 0 && <p className="empty-state">Vous n'avez pas encore d'annonces.</p>}
+          {properties.length===0 && <p className="empty-state">Vous n'avez pas encore d'annonces.</p>}
           <div className="property-grid">
             {paginated.map(p => (
               <article key={p.id} className="property-card">
-                <Link className="card-media" href={`/propriete/${p.slug ? p.slug+'-'+p.id : generateSlug(p.title,p.id)}`}>
+                <Link className="card-media" href={`/propriete/${p.slug?p.slug+'-'+p.id:generateSlug(p.title,p.id)}`}>
                   {p.cover && <Image src={p.cover} alt={p.title} fill style={{objectFit:'cover'}} />}
                 </Link>
                 <div className="card-info">
@@ -88,10 +83,94 @@ function AnnoncesContent() {
   );
 }
 
-function PropertyFormFull({ initial, token, userId, onDone, onCancel, setFeedback }) {
+/** Champ input + bouton "+" pour upload fichier ou URL */
+function ImageField({ label, value, onChange, token, purpose, linkText }) {
+  const inputRef = useRef(null);
+  const [uploading, setUploading] = useState(false);
+
+  const handleFile = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file || !token) return;
+    setUploading(true);
+    try {
+      const result = await uploadImage(file, token, { purpose });
+      onChange(result.url);
+    } catch (err) { alert(err.message); }
+    setUploading(false);
+    if (inputRef.current) inputRef.current.value = '';
+  };
+
+  return (
+    <div className="field">
+      <label>{label}</label>
+      <div className="img-input-row">
+        <input type="text" placeholder={uploading ? 'Upload en cours...' : ''} value={value} onChange={e => onChange(e.target.value)} />
+        <button type="button" className="img-plus-btn" onClick={() => inputRef.current?.click()} aria-label="Uploader une image">+</button>
+      </div>
+      <input ref={inputRef} type="file" accept="image/*" onChange={handleFile} style={{display:'none'}} />
+      {linkText && (
+        <button type="button" className="add-link" onClick={() => inputRef.current?.click()}>
+          +{linkText}
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** Champ image multiple : input + "+" + liste + "+Ajouter une image" */
+function ImageListField({ label, images, onAdd, onRemove, token, purpose }) {
+  const inputRef = useRef(null);
+  const [urlInput, setUrlInput] = useState('');
+  const [uploading, setUploading] = useState(false);
+
+  const handleFile = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file || !token) return;
+    setUploading(true);
+    try {
+      const result = await uploadImage(file, token, { purpose });
+      onAdd(result.url);
+    } catch (err) { alert(err.message); }
+    setUploading(false);
+    if (inputRef.current) inputRef.current.value = '';
+  };
+
+  const handleUrlAdd = () => {
+    if (urlInput.trim()) { onAdd(urlInput.trim()); setUrlInput(''); }
+  };
+
+  return (
+    <div className="field">
+      <label>{label}</label>
+      <div className="img-input-row">
+        <input type="text" placeholder={uploading ? 'Upload en cours...' : ''}
+          value={urlInput} onChange={e => setUrlInput(e.target.value)}
+          onKeyDown={e => e.key === 'Enter' && (e.preventDefault(), handleUrlAdd())} />
+        <button type="button" className="img-plus-btn" onClick={() => inputRef.current?.click()} aria-label="Uploader">+</button>
+      </div>
+      <input ref={inputRef} type="file" accept="image/*" onChange={handleFile} style={{display:'none'}} />
+      <button type="button" className="add-link" onClick={() => inputRef.current?.click()}>
+        +Ajouter une image
+      </button>
+      {images.length > 0 && (
+        <ul className="mini-list">
+          {images.map((url, i) => (
+            <li key={url+i}>
+              <span style={{overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap',flex:1}}>{url.split('/').pop()}</span>
+              <button type="button" onClick={() => onRemove(url)} aria-label="Supprimer">×</button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function PropertyForm({ initial, token, userId, onDone, onCancel, setFeedback }) {
   const isEdit = !!initial;
   const [title, setTitle] = useState(initial?.title || '');
   const [description, setDescription] = useState(initial?.description || '');
+  const [postalCode, setPostalCode] = useState(initial?.postal_code || '');
   const [location, setLocation] = useState(initial?.location || '');
   const [price, setPrice] = useState(initial?.price_per_night || 80);
   const [cover, setCover] = useState(initial?.cover || '');
@@ -99,10 +178,9 @@ function PropertyFormFull({ initial, token, userId, onDone, onCancel, setFeedbac
   const [hostPicture, setHostPicture] = useState(initial?.host?.picture || '');
   const [images, setImages] = useState(() => {
     if (!initial?.pictures) return [];
-    const pics = Array.isArray(initial.pictures) ? initial.pictures : [];
-    return pics.map(p => typeof p === 'string' ? p : p.url).filter(u => u !== initial?.cover);
+    return (Array.isArray(initial.pictures) ? initial.pictures : [])
+      .map(p => typeof p === 'string' ? p : p.url).filter(u => u !== initial?.cover);
   });
-  const [newImageUrl, setNewImageUrl] = useState('');
   const [equipments, setEquipments] = useState(() =>
     (initial?.equipments || []).map(e => typeof e === 'string' ? e : e.name)
   );
@@ -112,18 +190,23 @@ function PropertyFormFull({ initial, token, userId, onDone, onCancel, setFeedbac
   const [customTag, setCustomTag] = useState('');
   const [saving, setSaving] = useState(false);
 
-  const toggleEquipment = (eq) => setEquipments(p => p.includes(eq) ? p.filter(e=>e!==eq) : [...p, eq]);
+  const toggleEq = (eq) => setEquipments(p => p.includes(eq) ? p.filter(e=>e!==eq) : [...p, eq]);
   const toggleTag = (tag) => setTags(p => p.includes(tag) ? p.filter(t=>t!==tag) : [...p, tag]);
-  const addImageUrl = () => { if(newImageUrl.trim()){setImages(p=>[...p,newImageUrl.trim()]);setNewImageUrl('');} };
+  const addImage = (url) => setImages(p => [...p, url]);
   const removeImage = (url) => setImages(p => p.filter(u => u !== url));
-  const addCustomTag = () => { if(customTag.trim()&&!tags.includes(customTag.trim())){setTags(p=>[...p,customTag.trim()]);setCustomTag('');} };
+  const addCustomTag = () => {
+    if (customTag.trim() && !tags.includes(customTag.trim())) {
+      setTags(p => [...p, customTag.trim()]); setCustomTag('');
+    }
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault(); setSaving(true);
     try {
-      const data = { title, description, location, price_per_night:Number(price), cover,
-        host_id:userId, host_name:hostName, host_picture:hostPicture,
-        equipments, tags, pictures:[cover,...images].filter(Boolean) };
+      const data = { title, description, location, postal_code: postalCode,
+        price_per_night: Number(price), cover, host_id: userId,
+        host_name: hostName, host_picture: hostPicture,
+        equipments, tags, pictures: [cover, ...images].filter(Boolean) };
       if (isEdit) { await updateProperty(initial.id, data, token); setFeedback({type:'success',message:'Annonce mise à jour !'}); }
       else { await createProperty(data, token); setFeedback({type:'success',message:'Annonce créée !'}); }
       onDone();
@@ -135,69 +218,52 @@ function PropertyFormFull({ initial, token, userId, onDone, onCancel, setFeedbac
     <>
       <div className="add-header">
         <h1>{isEdit ? "Modifier l'annonce" : 'Ajouter une propriété'}</h1>
-        <button className="submit-top" type="submit" form="add-property-form" disabled={saving}>
+        <button className="submit-top" type="submit" form="prop-form" disabled={saving}>
           {saving ? 'Enregistrement...' : isEdit ? 'Mettre à jour' : 'Ajouter'}
         </button>
       </div>
-      <form id="add-property-form" className="add-grid" onSubmit={handleSubmit}>
-        {/* ── Informations principales ── */}
+
+      <form id="prop-form" className="add-grid" onSubmit={handleSubmit}>
+        {/* ── Colonne gauche : infos ── */}
         <section className="form-card">
-          <h2>Informations principales</h2>
-          <div className="field"><label htmlFor="p-title">Titre de la propriété</label>
-            <input id="p-title" required placeholder="Ex : Appartement cosy au coeur de Paris" value={title} onChange={e=>setTitle(e.target.value)} /></div>
-          <div className="field"><label htmlFor="p-desc">Description</label>
-            <textarea id="p-desc" required placeholder="Décrivez votre propriété en détail..." value={description} onChange={e=>setDescription(e.target.value)} /></div>
-          <div className="field"><label htmlFor="p-loc">Localisation</label>
-            <input id="p-loc" required value={location} onChange={e=>setLocation(e.target.value)} /></div>
-          <div className="field"><label htmlFor="p-price">Prix par nuit (€)</label>
-            <input id="p-price" type="number" min="1" value={price} onChange={e=>setPrice(e.target.value)} /></div>
+          <div className="field">
+            <label htmlFor="f-title">Titre de la propriété</label>
+            <input id="f-title" required placeholder="Ex : Appartement cosy au coeur de paris" value={title} onChange={e=>setTitle(e.target.value)} />
+          </div>
+          <div className="field">
+            <label htmlFor="f-desc">Description</label>
+            <textarea id="f-desc" required placeholder="Décrivez votre propriété en détail..." value={description} onChange={e=>setDescription(e.target.value)} />
+          </div>
+          <div className="field">
+            <label htmlFor="f-postal">Code postal</label>
+            <input id="f-postal" value={postalCode} onChange={e=>setPostalCode(e.target.value)} />
+          </div>
+          <div className="field">
+            <label htmlFor="f-loc">Localisation</label>
+            <input id="f-loc" required value={location} onChange={e=>setLocation(e.target.value)} />
+          </div>
+          <div className="field">
+            <label htmlFor="f-price">Prix par nuit (€)</label>
+            <input id="f-price" type="number" min="1" value={price} onChange={e=>setPrice(e.target.value)} />
+          </div>
         </section>
 
-        {/* ── Images et hôte ── */}
-        <section className="form-card">
-          <h2>Images et hôte</h2>
+        {/* ── Colonne droite haut : images ── */}
+        <div className="form-card-group">
+          <section className="form-card">
+            <ImageField label="Image de couverture" value={cover} onChange={setCover} token={token} purpose="property-cover" />
+            <ImageListField label="Image du logement" images={images} onAdd={addImage} onRemove={removeImage} token={token} purpose="property-picture" />
+          </section>
 
-          {/* Image de couverture : upload OU URL */}
-          <div className="field">
-            <label>Image de couverture</label>
-            <ImageUpload
-              onUpload={(url) => setCover(url)}
-              purpose="property-cover"
-              label="Uploader la couverture"
-              currentImage={cover}
-              compact
-            />
-            <div style={{marginTop:8,fontSize:12,color:'var(--muted)'}}>ou coller une URL :</div>
-            <input type="url" placeholder="https://..." value={cover} onChange={e=>setCover(e.target.value)} style={{marginTop:4}} />
-          </div>
-
-          {/* Images supplémentaires : upload + URL */}
-          <div className="field">
-            <label>Images supplémentaires</label>
-            <ImageUpload
-              onUpload={(url) => setImages(prev => [...prev, url])}
-              onRemove={removeImage}
-              purpose="property-picture"
-              label="Uploader des photos"
-              multiple
-              currentImages={images}
-            />
-            <div style={{marginTop:10,fontSize:12,color:'var(--muted)'}}>ou ajouter par URL :</div>
-            <div className="inline-row" style={{marginTop:4}}>
-              <input type="url" placeholder="https://..." value={newImageUrl} onChange={e=>setNewImageUrl(e.target.value)} />
-              <button type="button" onClick={addImageUrl}>+</button>
+          {/* ── Colonne droite bas : hôte ── */}
+          <section className="form-card">
+            <div className="field">
+              <label htmlFor="f-host">Nom de l'hôte</label>
+              <input id="f-host" value={hostName} onChange={e=>setHostName(e.target.value)} />
             </div>
-          </div>
-
-          {/* Hôte */}
-          <div className="field"><label htmlFor="p-hostname">Nom de l'hôte</label>
-            <input id="p-hostname" value={hostName} onChange={e=>setHostName(e.target.value)} /></div>
-          <div className="field">
-            <label>Photo de l'hôte</label>
-            <ImageUpload onUpload={(url)=>setHostPicture(url)} purpose="user-picture"
-              label="Photo de l'hôte" currentImage={hostPicture} compact />
-          </div>
-        </section>
+            <ImageField label="Photo de profil" value={hostPicture} onChange={setHostPicture} token={token} purpose="user-picture" linkText="Ajouter une image" />
+          </section>
+        </div>
 
         {/* ── Équipements ── */}
         <section className="form-card">
@@ -205,7 +271,7 @@ function PropertyFormFull({ initial, token, userId, onDone, onCancel, setFeedbac
           <div className="equipments-grid">
             {EQUIPMENTS_LIST.map(eq => (
               <label key={eq} className="check-row">
-                <input type="checkbox" checked={equipments.includes(eq)} onChange={()=>toggleEquipment(eq)} /> {eq}
+                <input type="checkbox" checked={equipments.includes(eq)} onChange={()=>toggleEq(eq)} /> {eq}
               </label>
             ))}
           </div>
@@ -219,19 +285,23 @@ function PropertyFormFull({ initial, token, userId, onDone, onCancel, setFeedbac
               <button key={tag} type="button" className={`tag-chip${tags.includes(tag)?' active':''}`} onClick={()=>toggleTag(tag)}>{tag}</button>
             ))}
             {tags.filter(t=>!TAGS_LIST.includes(t)).map(t => (
-              <button key={t} type="button" className="tag-chip active" onClick={()=>toggleTag(t)}>{t}</button>
+              <button key={t} type="button" className="tag-chip active" onClick={()=>toggleTag(t)}>{t} ×</button>
             ))}
           </div>
-          <div className="field"><label htmlFor="p-customtag">Catégorie personnalisée</label>
-            <div className="inline-row">
-              <input id="p-customtag" value={customTag} onChange={e=>setCustomTag(e.target.value)} />
-              <button type="button" onClick={addCustomTag}>+</button>
+          <div className="field">
+            <label htmlFor="f-newtag">Ajouter une catégorie personnalisée</label>
+            <div className="img-input-row">
+              <input id="f-newtag" placeholder="Nouveau tag" value={customTag}
+                onChange={e=>setCustomTag(e.target.value)}
+                onKeyDown={e => e.key === 'Enter' && (e.preventDefault(), addCustomTag())} />
+              <button type="button" className="img-plus-btn" onClick={addCustomTag}>+</button>
             </div>
+            <button type="button" className="add-link" onClick={addCustomTag}>+Ajouter un tag</button>
           </div>
         </section>
 
-        <div style={{gridColumn:'1/-1',textAlign:'center'}}>
-          <button type="button" className="submit-btn" onClick={onCancel} style={{background:'var(--muted)',marginRight:12}}>Annuler</button>
+        <div style={{gridColumn:'1/-1',textAlign:'center',paddingBottom:20}}>
+          <button type="button" className="submit-btn" onClick={onCancel} style={{background:'var(--muted)'}}>Annuler</button>
         </div>
       </form>
     </>

@@ -1226,3 +1226,62 @@ button, input, textarea { font: inherit; }
 }
 .upload-placeholder:hover { border-color: var(--primary); }
 .upload-compact { display: inline-block; }
+
+/* ── Image field row (maquette ajout propriété) ── */
+.img-input-row {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+.img-input-row input {
+  flex: 1;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 14px;
+  background: var(--soft);
+}
+.img-input-row input:focus {
+  outline: 0;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(148,57,34,.12);
+  background: white;
+}
+.img-plus-btn {
+  width: 44px;
+  min-width: 44px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--primary);
+  color: white;
+  font-size: 22px;
+  font-weight: 400;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: background .15s;
+}
+.img-plus-btn:hover { background: var(--primary-dark); }
+.add-link {
+  display: inline-block;
+  background: none;
+  border: none;
+  color: var(--primary);
+  font-size: 13px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  padding: 6px 0 0;
+}
+.add-link:hover { text-decoration: underline; }
+
+/* ── Form card group (2 cards stacked on right column) ── */
+.form-card-group {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+@media (max-width: 768px) {
+  .form-card-group { gap: 16px; }
+}
