@@ -2,36 +2,66 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/lib/AuthContext';
 import { getUser, updateUser, getUserFavorites } from '@/lib/api';
+import { useFavorites } from '@/lib/FavoritesContext';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import PropertyCard from '@/components/PropertyCard';
+import Pagination from '@/components/Pagination';
 
 export default function ProfileClient() {
   return <ProtectedRoute><ProfileContent /></ProtectedRoute>;
 }
 
 function ProfileContent() {
-  const { user, token, logout } = useAuth();
+  const { user, token } = useAuth();
+  const { favoriteIds } = useFavorites();
   const [profile, setProfile] = useState(null);
   const [favorites, setFavorites] = useState([]);
   const [tab, setTab] = useState('info');
   const [editing, setEditing] = useState(false);
+  const [changingPwd, setChangingPwd] = useState(false);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
+  const [oldPwd, setOldPwd] = useState('');
+  const [newPwd, setNewPwd] = useState('');
+  const [confirmPwd, setConfirmPwd] = useState('');
   const [feedback, setFeedback] = useState(null);
+  const [page, setPage] = useState(1);
 
   useEffect(() => {
     if (!user || !token) return;
-    getUser(user.id, token).then(p => { if(p){setProfile(p);setName(p.name||'');setEmail(p.email||'');} });
+    getUser(user.id, token).then(p => {
+      if (p) {
+        setProfile(p);
+        setName(p.name || '');
+        setEmail(p.email || user.email || '');
+      }
+    });
     getUserFavorites(user.id, token).then(f => setFavorites(f || []));
   }, [user, token]);
 
   const handleSave = async () => {
     try {
       const updated = await updateUser(user.id, { name, email }, token);
-      setProfile(updated); setEditing(false);
-      setFeedback({ type:'success', message:'Profil mis à jour !' });
-    } catch (err) { setFeedback({ type:'error', message:err.message }); }
+      setProfile(updated);
+      setEditing(false);
+      setFeedback({ type: 'success', message: 'Profil mis à jour !' });
+    } catch (err) { setFeedback({ type: 'error', message: err.message }); }
   };
+
+  const handlePwdChange = async () => {
+    if (newPwd !== confirmPwd) { setFeedback({ type: 'error', message: 'Les mots de passe ne correspondent pas.' }); return; }
+    if (newPwd.length < 6) { setFeedback({ type: 'error', message: 'Minimum 6 caractères.' }); return; }
+    try {
+      await updateUser(user.id, { password: newPwd, current_password: oldPwd }, token);
+      setChangingPwd(false);
+      setOldPwd(''); setNewPwd(''); setConfirmPwd('');
+      setFeedback({ type: 'success', message: 'Mot de passe modifié !' });
+    } catch (err) { setFeedback({ type: 'error', message: err.message }); }
+  };
+
+  const displayEmail = profile?.email || user?.email || 'Non renseigné';
+  const perPage = 6;
+  const paginatedFavs = favorites.slice((page - 1) * perPage, page * perPage);
 
   return (
     <>
@@ -40,16 +70,13 @@ function ProfileContent() {
         <p>Rôle : <strong>{user?.role}</strong></p>
       </header>
 
-      <div style={{display:'flex',gap:12,justifyContent:'center',marginBottom:28}}>
-        <button className={`primary-btn${tab==='info'?' active':''}`} onClick={()=>setTab('info')}
-          style={{background:tab==='info'?'var(--primary)':'var(--soft)',color:tab==='info'?'white':'var(--black)',border:'none',borderRadius:'var(--pill)',padding:'10px 24px',cursor:'pointer',fontWeight:600}}>
-          Informations
-        </button>
-        <button className={`primary-btn${tab==='favs'?' active':''}`} onClick={()=>setTab('favs')}
-          style={{background:tab==='favs'?'var(--primary)':'var(--soft)',color:tab==='favs'?'white':'var(--black)',border:'none',borderRadius:'var(--pill)',padding:'10px 24px',cursor:'pointer',fontWeight:600}}>
-          Favoris ({favorites.length})
-        </button>
+      <div className="profile-tabs">
+        <button className={`profile-tab${tab === 'info' ? ' active' : ''}`} onClick={() => setTab('info')}>Informations</button>
+        <button className={`profile-tab${tab === 'security' ? ' active' : ''}`} onClick={() => setTab('security')}>Sécurité</button>
+        <button className={`profile-tab${tab === 'favs' ? ' active' : ''}`} onClick={() => setTab('favs')}>Favoris ({favorites.length})</button>
       </div>
+
+      {feedback && <p className={`form-feedback${feedback.type === 'error' ? ' error' : ''}`} style={{ maxWidth: 700, margin: '0 auto 20px' }}>{feedback.message}</p>}
 
       {tab === 'info' && (
         <section className="auth-card">
@@ -57,41 +84,49 @@ function ProfileContent() {
             <>
               <h2>Informations personnelles</h2>
               <div className="form-stack">
-                <p><strong>Nom :</strong> {profile?.name}</p>
-                <p><strong>Email :</strong> {profile?.email || 'Non renseigné'}</p>
-                <p><strong>Rôle :</strong> {profile?.role}</p>
-                <button className="submit-btn" onClick={()=>setEditing(true)}>Modifier</button>
+                <div className="field"><label>Nom</label><p style={{padding:'12px 14px',background:'var(--soft)',borderRadius:8}}>{profile?.name}</p></div>
+                <div className="field"><label>Email</label><p style={{padding:'12px 14px',background:'var(--soft)',borderRadius:8}}>{displayEmail}</p></div>
+                <div className="field"><label>Rôle</label><p style={{padding:'12px 14px',background:'var(--soft)',borderRadius:8}}>{profile?.role}</p></div>
+                <button className="submit-btn" onClick={() => setEditing(true)}>Modifier</button>
               </div>
             </>
           ) : (
             <>
               <h2>Modifier le profil</h2>
               <div className="form-stack">
-                <div className="field">
-                  <label htmlFor="edit-name">Nom</label>
-                  <input id="edit-name" value={name} onChange={e=>setName(e.target.value)} />
-                </div>
-                <div className="field">
-                  <label htmlFor="edit-email">Email</label>
-                  <input id="edit-email" type="email" value={email} onChange={e=>setEmail(e.target.value)} />
-                </div>
-                <div style={{display:'flex',gap:12,justifyContent:'center'}}>
+                <div className="field"><label htmlFor="edit-name">Nom</label><input id="edit-name" value={name} onChange={e => setName(e.target.value)} /></div>
+                <div className="field"><label htmlFor="edit-email">Email</label><input id="edit-email" type="email" value={email} onChange={e => setEmail(e.target.value)} /></div>
+                <div style={{ display: 'flex', gap: 12, justifyContent: 'center' }}>
                   <button className="submit-btn" onClick={handleSave}>Enregistrer</button>
-                  <button className="submit-btn" onClick={()=>setEditing(false)} style={{background:'var(--muted)'}}>Annuler</button>
+                  <button className="submit-btn" onClick={() => setEditing(false)} style={{ background: 'var(--muted)' }}>Annuler</button>
                 </div>
               </div>
             </>
           )}
-          {feedback && <p className={`form-feedback${feedback.type==='error'?' error':''}`}>{feedback.message}</p>}
+        </section>
+      )}
+
+      {tab === 'security' && (
+        <section className="auth-card">
+          <h2>Changer le mot de passe</h2>
+          <div className="form-stack">
+            <div className="field"><label htmlFor="old-pwd">Mot de passe actuel</label><input id="old-pwd" type="password" value={oldPwd} onChange={e => setOldPwd(e.target.value)} /></div>
+            <div className="field"><label htmlFor="new-pwd">Nouveau mot de passe</label><input id="new-pwd" type="password" value={newPwd} onChange={e => setNewPwd(e.target.value)} minLength={6} /></div>
+            <div className="field"><label htmlFor="confirm-pwd">Confirmer le nouveau mot de passe</label><input id="confirm-pwd" type="password" value={confirmPwd} onChange={e => setConfirmPwd(e.target.value)} /></div>
+            <button className="submit-btn" onClick={handlePwdChange}>Mettre à jour le mot de passe</button>
+          </div>
         </section>
       )}
 
       {tab === 'favs' && (
-        favorites.length > 0 ? (
-          <section className="property-grid">{favorites.map(p => <PropertyCard key={p.id} property={p} />)}</section>
-        ) : (
-          <p className="empty-state">Aucun favori pour le moment.</p>
-        )
+        <>
+          {paginatedFavs.length > 0 ? (
+            <section className="property-grid">{paginatedFavs.map(p => <PropertyCard key={p.id} property={p} />)}</section>
+          ) : (
+            <p className="empty-state">Aucun favori pour le moment.</p>
+          )}
+          <Pagination total={favorites.length} page={page} perPage={perPage} onChange={setPage} />
+        </>
       )}
     </>
   );
