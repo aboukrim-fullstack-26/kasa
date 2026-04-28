@@ -1285,3 +1285,44 @@ button, input, textarea { font: inherit; }
 @media (max-width: 768px) {
   .form-card-group { gap: 16px; }
 }
+
+/* ── Search tags row ── */
+.search-filter-wrapper { margin-bottom: 28px; }
+.search-filter-wrapper .search-bar { margin-bottom: 12px; }
+.search-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 4px;
+}
+.search-tag {
+  padding: 7px 18px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: white;
+  color: var(--bk, #1A1A1A);
+  font-size: 13px;
+  font-weight: 500;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all .15s ease;
+}
+.search-tag:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+.search-tag.active {
+  background: var(--primary);
+  color: white;
+  border-color: var(--primary);
+}
+.search-tag.reset {
+  background: none;
+  border: 1px dashed var(--line);
+  color: var(--muted);
+  font-size: 12px;
+}
+.search-tag.reset:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
