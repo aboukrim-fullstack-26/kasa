@@ -1,9 +1,3 @@
-/**
- * @module app/propriete/[slug]/page
- * @description Page de détail d'une propriété Kasa.
- * Utilise des éléments Collapse (accordéon) interactifs pour la description
- * et les équipements, conformément au Product Backlog Sprint 1.
- */
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -11,6 +5,7 @@ import { getProperties, getPropertyById, extractIdFromSlug, getPropertyPrice, ge
 import Carousel from '@/components/Carousel';
 import FavoriteButton from '@/components/FavoriteButton';
 import Rating from '@/components/Rating';
+import RatingInput from '@/components/RatingInput';
 import Collapse from '@/components/Collapse';
 import ContactOwnerBtn from './ContactOwnerBtn';
 
@@ -38,6 +33,7 @@ export default async function PropertyPage({ params }) {
   const hostPicture = property.host?.picture || property.host_picture || '';
   const hostId = property.host?.id || null;
   const ratingValue = property.rating_avg || property.rating || 0;
+  const ratingsCount = property.ratings_count || 0;
   const equipments = (property.equipments || []).map(e => typeof e === 'string' ? e : e.name);
   const tags = (property.tags || []).map(t => typeof t === 'string' ? t : t.name);
 
@@ -46,7 +42,7 @@ export default async function PropertyPage({ params }) {
     name: property.title, description: property.description,
     address: { '@type': 'PostalAddress', addressRegion: property.location },
     image: pictures, priceRange: `${price}€ par nuit`,
-    aggregateRating: { '@type': 'AggregateRating', ratingValue, bestRating: '5', ratingCount: property.ratings_count || '1' },
+    aggregateRating: { '@type': 'AggregateRating', ratingValue, bestRating: '5', ratingCount: ratingsCount || '1' },
   };
 
   return (
@@ -55,10 +51,8 @@ export default async function PropertyPage({ params }) {
       <Link href="/" className="back-link"><span aria-hidden="true">←</span> Retour aux annonces</Link>
 
       <article className="property-detail">
-        {/* ── Carousel ── */}
         <Carousel images={pictures} alt={property.title} />
 
-        {/* ── Titre + prix + favori ── */}
         <header className="detail-title-block">
           <div>
             <h1>{property.title}</h1>
@@ -70,32 +64,26 @@ export default async function PropertyPage({ params }) {
           </div>
         </header>
 
-        {/* ── Tags ── */}
         {tags.length > 0 && (
           <div className="detail-section">
             <ul className="pill-list">{tags.map(t => <li key={t}>{t}</li>)}</ul>
           </div>
         )}
 
-        {/* ── Collapse : Description ── */}
         <div className="detail-section">
           <Collapse title="Description" defaultOpen>
             <p>{property.description}</p>
           </Collapse>
         </div>
 
-        {/* ── Collapse : Équipements ── */}
         {equipments.length > 0 && (
           <div className="detail-section">
             <Collapse title="Équipements">
-              <ul className="pill-list">
-                {equipments.map(eq => <li key={eq}>{eq}</li>)}
-              </ul>
+              <ul className="pill-list">{equipments.map(eq => <li key={eq}>{eq}</li>)}</ul>
             </Collapse>
           </div>
         )}
 
-        {/* ── Carte hôte ── */}
         <section className="host-card">
           <h2>Votre hôte</h2>
           <div className="host-row">
@@ -108,6 +96,12 @@ export default async function PropertyPage({ params }) {
             </div>
             <Rating value={ratingValue} />
           </div>
+
+          {/* Rating interactif (connecté = peut noter) */}
+          <div style={{ marginTop: 16, marginBottom: 16 }}>
+            <RatingInput propertyId={property.id} currentRating={ratingValue} ratingsCount={ratingsCount} />
+          </div>
+
           <div className="host-actions">
             <ContactOwnerBtn hostId={hostId} hostName={hostName} propertyId={property.id} />
           </div>

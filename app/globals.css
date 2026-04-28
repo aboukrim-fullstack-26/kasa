@@ -1326,3 +1326,32 @@ button, input, textarea { font: inherit; }
   border-color: var(--primary);
   color: var(--primary);
 }
+
+/* ── Rating Input ── */
+.rating-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.rating-input {
+  display: flex;
+  gap: 2px;
+}
+.rating-star {
+  background: none;
+  border: none;
+  font-size: 26px;
+  color: var(--line);
+  cursor: pointer;
+  padding: 2px;
+  transition: color .15s, transform .15s;
+}
+.rating-star:hover { transform: scale(1.15); }
+.rating-star.filled { color: var(--primary); }
+.rating-star:disabled { cursor: default; opacity: .7; }
+.rating-star:disabled:hover { transform: none; }
+.rating-info { font-size: 13px; color: var(--muted); }
+.rating-success { font-size: 12px; color: var(--gr, #2E7D32); font-weight: 500; }
+.rating-error { font-size: 12px; color: var(--primary-dark); font-weight: 500; }
+.rating-hint { font-size: 12px; color: var(--muted); font-style: italic; }
