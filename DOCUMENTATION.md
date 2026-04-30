@@ -1,76 +1,61 @@
 # Documentation Kasa — Architecture & Conformité
 
-**28 commits · 55 fichiers · 15 composants · 10 pages · 17 fonctions API · 20 tests**
+**32 commits · 74 fichiers · 16 composants · 18 CSS Modules · 10 pages · 20 fonctions API · 20 tests**
 
 ## Architecture
 
 ```
-app/                          → 10 pages (App Router Next.js 14)
-  layout.js                   → Layout racine SSR (Providers, Header, Footer)
-  page.js + HomeClient.jsx    → Accueil SSR → SearchFilter + Tags + Pagination
-  globals.css                 → Design system (~1000 lignes)
-  sitemap.js                  → Sitemap XML dynamique
-  not-found.js                → 404 personnalisée
-  a-propos/page.js            → SSG statique
+app/                                → 10 pages (App Router Next.js 14)
+  layout.js                         → Layout racine SSR
+  page.js + HomeClient.jsx          → Accueil (SearchFilter + Pagination)
+  globals.css                       → Variables, reset, shell (125 lignes)
+  sitemap.js / not-found.js         → SEO + 404
+  a-propos/
+    page.js + about.module.css      → SSG statique
   propriete/[slug]/
-    page.js                   → SSG dynamique (Carousel, Collapse)
-    ContactOwnerBtn.jsx       → Lien conditionnel messagerie
-  favoris/
-    page.js + FavoritesGrid   → Filtrage via FavoritesContext
-  messagerie/
-    page.js + ChatClient      → Chat API (conversations, envoi)
-  connexion/ + inscription/   → Auth JWT (login/register)
-  profil/ProfileClient        → 3 onglets (infos/sécurité/favoris) + upload photo
-  mes-annonces/AnnoncesClient → CRUD propriétés + upload images
-  admin/AdminClient           → Gestion users + propriétés + filtres
+    page.js + detail.module.css     → SSG dynamique (Carousel, Collapse, RatingInput)
+    ContactOwnerBtn.jsx             → Lien conditionnel messagerie
+  favoris/ + messagerie/            → Client Components + chat.module.css
+  connexion/ + inscription/         → Auth JWT
+  profil/
+    ProfileClient + profile.module.css → 3 onglets + upload photo + mdp
+  mes-annonces/
+    AnnoncesClient + annonces.module.css → CRUD + upload images
+  admin/
+    AdminClient + admin.module.css  → CRUD users + propriétés + filtres
 
-components/                   → 15 composants réutilisables
-  Header, Footer, MobileMenu  → Navigation conditionnelle par rôle
-  PropertyCard                → Carte (accueil, favoris, annonces, profil)
-  Carousel                    → Diaporama clavier + boucle circulaire
-  Collapse                    → Accordéon animé (max-height)
-  FavoriteButton              → Cœur via FavoritesContext + API
-  ImageUpload                 → Upload fichier + drag & drop
-  SearchFilter                → Recherche texte + tags cliquables + tri
-  Pagination                  → Navigation pages (4 usages)
-  Rating, Button, Skeleton    → Server Components purs
-  ProtectedRoute              → Garde auth + rôle
-  Providers                   → AuthProvider + FavoritesProvider
+components/                         → 16 composants réutilisables
+  Header.jsx + .module.css          → Navigation conditionnelle rôle
+  Footer.jsx + .module.css          → Server Component pur
+  MobileMenu.jsx + .module.css      → Menu burger overlay
+  PropertyCard.jsx + .module.css    → Carte (4 usages)
+  Carousel.jsx + .module.css        → Diaporama clavier + boucle
+  Collapse.jsx + .module.css        → Accordéon animé max-height
+  FavoriteButton.jsx + .module.css  → Context + localStorage + API
+  ImageUpload.jsx + .module.css     → Upload fichier + URL
+  SearchFilter.jsx + .module.css    → Recherche + catégories + équipements + tri
+  Pagination.jsx + .module.css      → Navigation pages (4 usages)
+  RatingInput.jsx + .module.css     → Étoiles cliquables 1-5
+  Rating.jsx + .module.css          → Étoiles statiques (Server)
+  Button.jsx + Skeleton.jsx         → Server Components
+  ProtectedRoute.jsx + Providers.jsx → Auth + FavoritesProvider
 
-lib/                          → Logique métier
-  api.js                      → 17 fonctions (properties, auth, messages, users, favorites, ratings, upload)
-  AuthContext.js              → JWT (login/register/logout)
-  FavoritesContext.js         → Context + localStorage
-  properties.json             → 20 propriétés mock
+lib/                                → Logique métier
+  api.js (20 fonctions)             → Double mode mock / API Express.js
+  AuthContext.js                    → JWT (login/register/logout)
+  FavoritesContext.js               → Context + localStorage
+  properties.json                   → 20 propriétés mock
 
-__tests__/                    → 20 tests (10 Carousel + 10 FavoriteButton)
+__tests__/                          → 20 tests (10 Carousel + 10 FavoriteButton)
 ```
 
-## Sprint 1 — 6/6 ✓
+## CSS Modulaire (18 CSS Modules)
 
-| US | Fichier clé | Critère backlog |
-|----|-------------|-----------------|
-| Afficher logements | page.js + HomeClient + SearchFilter | Cartes avec image/titre/prix/❤️ |
-| Ajouter favoris | FavoriteButton + FavoritesContext | Context + localStorage |
-| Naviguer | PropertyCard (Link + slug) | Lien fonctionnel |
-| Détails propriété | Carousel + Collapse | Clavier + animation + 1 image |
-| Contacter hôte | ContactOwnerBtn | Bouton → messagerie |
-| Se connecter | LoginForm + AuthContext | JWT + erreur si invalide |
+| Avant | Après |
+|-------|-------|
+| 1 fichier globals.css (1490 lignes) | globals.css (125 lignes) + 12 CSS Modules composants + 6 CSS Modules pages |
 
-## Sprint 2 — 5/6
+**globals.css** ne contient que les variables (:root), le reset, le shell, l'accessibilité et les formulaires génériques.
+Chaque composant a son propre `.module.css` avec des classes scopées automatiquement par Next.js.
 
-| US | Fichier clé |
-|----|-------------|
-| Ajouter propriété | AnnoncesClient + ImageUpload |
-| Équipements | AnnoncesClient (24 checkboxes) |
-| Inscription | SignupForm |
-| Page favoris | FavoritesGrid |
-| Messagerie | ChatClient + messagesService |
-
-## Checklist technique — 10/10
-
-Next.js + React ✓ · SEO schema.org ✓ · Lighthouse vert ✓ · next/image ✓ · WCAG 2.1 AA ✓ · README ✓ · JSDoc ✓ · Tests 20/20 ✓ · Composants réutilisables ✓ · Responsive ✓
-
-## Bonus
-
-SearchFilter avec tags cliquables · Pagination réutilisable · Upload images (fichier + drag & drop) · Profil (3 onglets + photo + mdp) · Admin (CRUD users + props + filtres) · Navigation par rôle · ProtectedRoute · Page 404 · Page À propos · Double mode mock/API
+## Sprint 1 — 6/6 ✓ · Sprint 2 — 5/6 · Checklist — 10/10 · Bonus — 8
