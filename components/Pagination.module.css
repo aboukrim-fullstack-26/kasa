@@ -1,0 +1,5 @@
+.pagination { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 32px 0; }
+.btn { min-width: 38px; height: 38px; border: 1px solid var(--line); border-radius: 10px; background: white; color: var(--black); font-size: 14px; font-weight: 500; cursor: pointer; display: grid; place-items: center; transition: all .2s ease; }
+.btn:hover { background: var(--soft); }
+.btn.active { background: var(--primary); color: white; border-color: var(--primary); }
+.btn:disabled { opacity: .4; cursor: default; }

@@ -1,0 +1,24 @@
+.inputRow { display: flex; gap: 8px; align-items: stretch; }
+.inputRow input { flex: 1; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; font-size: 14px; background: var(--soft); }
+.inputRow input:focus { outline: 0; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(148,57,34,.12); background: white; }
+.plusBtn { width: 44px; min-width: 44px; border: 0; border-radius: 8px; background: var(--primary); color: white; font-size: 22px; cursor: pointer; display: grid; place-items: center; transition: background .15s; }
+.plusBtn:hover { background: var(--primary-dark); }
+.addLink { display: inline-block; background: none; border: none; color: var(--primary); font-size: 13px; font-weight: 600; font-family: inherit; cursor: pointer; padding: 6px 0 0; }
+.addLink:hover { text-decoration: underline; }
+.miniList { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.miniList li { font-size: 12px; background: var(--soft); padding: 6px 10px; border-radius: 6px; color: var(--muted); display: flex; justify-content: space-between; align-items: center; }
+.miniList li button { background: none; border: 0; color: var(--primary); cursor: pointer; font-size: 16px; padding: 0 4px; }
+.compact { display: inline-block; }
+.dropzone { border: 2px dashed var(--line); border-radius: 12px; padding: 28px 20px; text-align: center; background: var(--soft); transition: all .2s ease; cursor: pointer; }
+.dropzone:hover { border-color: var(--primary); background: rgba(148,57,34,.04); }
+.gallery { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.thumb { position: relative; border-radius: 10px; overflow: hidden; box-shadow: var(--shadow); }
+.remove { position: absolute; top: 4px; right: 4px; width: 24px; height: 24px; border: 0; border-radius: 50%; background: rgba(0,0,0,.6); color: white; font-size: 16px; cursor: pointer; display: grid; place-items: center; }
+.remove:hover { background: var(--primary); }
+.previewSingle { position: relative; display: inline-block; border-radius: 12px; overflow: hidden; cursor: pointer; }
+.overlay { position: absolute; inset: 0; background: rgba(0,0,0,.4); color: white; display: grid; place-items: center; font-size: 14px; font-weight: 600; opacity: 0; transition: opacity .2s; }
+.previewSingle:hover .overlay { opacity: 1; }
+.placeholder { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 20px; border: 2px dashed var(--line); border-radius: 12px; color: var(--muted); font-size: 13px; cursor: pointer; transition: border-color .2s; }
+.placeholder:hover { border-color: var(--primary); }
+.error { font-size: 13px; color: var(--primary-dark); background: rgba(148,57,34,.08); padding: 8px 12px; border-radius: 8px; margin: 8px 0 0; }
+.progress { font-size: 13px; color: var(--primary); margin: 8px 0 0; font-weight: 500; }

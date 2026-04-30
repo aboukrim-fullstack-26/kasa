@@ -1,0 +1,4 @@
+.heartBtn { position: absolute; top: 14px; right: 14px; width: 36px; height: 36px; border: 0; border-radius: 10px; background: var(--primary); color: white; box-shadow: 0 2px 6px rgba(0,0,0,.12); cursor: pointer; font-size: 20px; line-height: 1; display: grid; place-items: center; z-index: 3; }
+.heartBtn:hover, .heartBtn.active { background: var(--primary-dark); }
+.favLarge { background: var(--primary); color: white; border: 0; border-radius: var(--pill); padding: 10px 18px; font-weight: 600; display: inline-flex; align-items: center; cursor: pointer; }
+.favLarge:hover, .favLarge.active { background: var(--primary-dark); }

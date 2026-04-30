@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/lib/AuthContext';
 import MobileMenu from './MobileMenu';
+import s from './Header.module.css';
 
 export default function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -14,41 +15,39 @@ export default function Header() {
   const role = user?.role;
 
   return (
-    <header className="site-header" role="banner">
-      <div className="desktop-pill">
-        <nav className="nav-left" aria-label="Navigation principale">
-          <Link className={`nav-link${isActive('/') ? ' active' : ''}`} href="/">Accueil</Link>
-          <Link className={`nav-link${isActive('/a-propos') ? ' active' : ''}`} href="/a-propos">À propos</Link>
+    <header className={s.header} role="banner">
+      <div className={s.pill}>
+        <nav className={s.navLeft} aria-label="Navigation principale">
+          <Link className={`${s.navLink}${isActive('') ? ` ${s.active}` : ''}`} href="/">Accueil</Link>
+          <Link className={`${s.navLink}${isActive('/a-propos') ? ` ${s.active}` : ''}`} href="/a-propos">À propos</Link>
           {isAuthenticated && (role === 'owner' || role === 'admin') && (
-            <Link className={`nav-link${isActive('/mes-annonces') ? ' active' : ''}`} href="/mes-annonces">Mes annonces</Link>
+            <Link className={`${s.navLink}${isActive('/mes-annonces') ? ` ${s.active}` : ''}`} href="/mes-annonces">Mes annonces</Link>
           )}
           {isAuthenticated && role === 'admin' && (
-            <Link className={`nav-link${isActive('/admin') ? ' active' : ''}`} href="/admin">Admin</Link>
+            <Link className={`${s.navLink}${isActive('/admin') ? ` ${s.active}` : ''}`} href="/admin">Admin</Link>
           )}
         </nav>
-        <Link className="logo-center" href="/" aria-label="Kasa – accueil">
+        <Link className={s.logoCenter} href="/" aria-label="Kasa – accueil">
           <Image src="/logo.svg" alt="Kasa" width={110} height={52} priority />
         </Link>
-        <nav className="nav-right" aria-label="Actions utilisateur">
+        <nav className={s.navRight} aria-label="Actions utilisateur">
           {isAuthenticated && (
             <>
-              <Link className={`icon-link${isActive('/favoris') ? ' active' : ''}`} href="/favoris" aria-label="Favoris">♥</Link>
-              <span className="separator" aria-hidden="true" />
-              <Link className={`icon-link${isActive('/messagerie') ? ' active' : ''}`} href="/messagerie" aria-label="Messages">💬</Link>
-              <span className="separator" aria-hidden="true" />
-              <Link className={`nav-link${isActive('/profil') ? ' active' : ''}`} href="/profil">{user?.name || 'Profil'}</Link>
-              <span className="separator" aria-hidden="true" />
-              <button className="nav-cta" onClick={logout} style={{background:'none',border:'none',cursor:'pointer'}}>Déconnexion</button>
+              <Link className={s.iconLink} href="/favoris" aria-label="Favoris">♥</Link>
+              <span className={s.separator} aria-hidden="true" />
+              <Link className={s.iconLink} href="/messagerie" aria-label="Messages">💬</Link>
+              <span className={s.separator} aria-hidden="true" />
+              <Link className={s.navLink} href="/profil">{user?.name || 'Profil'}</Link>
+              <span className={s.separator} aria-hidden="true" />
+              <button className={s.navCta} onClick={logout}>Déconnexion</button>
             </>
           )}
-          {!isAuthenticated && (
-            <Link className={`nav-cta${isActive('/connexion') ? ' active' : ''}`} href="/connexion">Connexion</Link>
-          )}
+          {!isAuthenticated && <Link className={s.navCta} href="/connexion">Connexion</Link>}
         </nav>
       </div>
-      <div className="mobile-bar">
+      <div className={s.mobileBar}>
         <Link href="/"><Image src="/logo-footer.svg" alt="Kasa" width={42} height={42} /></Link>
-        <button className="burger" type="button" aria-label="Menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}>☰</button>
+        <button className={s.burger} type="button" aria-label="Menu" onClick={() => setMenuOpen(true)}>☰</button>
       </div>
       <MobileMenu open={menuOpen} onClose={() => setMenuOpen(false)} />
     </header>

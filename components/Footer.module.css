@@ -1,0 +1,4 @@
+.footer { padding: 24px 100px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.footer img { height: 40px; width: auto; }
+.footer p { color: var(--muted); font-size: 13px; font-weight: 500; margin: 0; }
+@media (max-width: 768px) { .footer { padding: 20px 16px; } .footer img { height: 36px; } .footer p { font-size: 11px; } }

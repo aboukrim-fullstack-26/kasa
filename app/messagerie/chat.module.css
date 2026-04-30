@@ -1,0 +1,24 @@
+.page { max-width: var(--max); margin: 0 auto; padding: 20px 0 60px; }
+.container { display: grid; grid-template-columns: 360px 1fr; background: white; border: 1px solid var(--line); border-radius: var(--card-radius); overflow: hidden; min-height: 640px; }
+.list { border-right: 1px solid var(--line); display: flex; flex-direction: column; }
+.list header { padding: 24px; }
+.list h1 { font-size: 28px; margin: 0; }
+.conversation { position: relative; width: 100%; display: grid; grid-template-columns: 40px 1fr auto 8px; align-items: center; gap: 12px; padding: 14px 24px; border: 0; border-bottom: 1px solid var(--line); background: white; text-align: left; cursor: pointer; }
+.conversation:hover, .conversation.active { background: var(--cream); }
+.avatar { width: 40px; height: 40px; border-radius: 6px; background: var(--line); display: block; }
+.conversation strong { display: block; font-size: 15px; }
+.conversation small { display: block; font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 180px; }
+.conversation em { font-style: normal; font-size: 12px; color: var(--muted); }
+.unread { width: 8px; height: 8px; border-radius: 50%; background: var(--primary); display: block; }
+.detail { display: flex; flex-direction: column; background: var(--cream); }
+.messagesWrap { flex: 1; padding: 24px; overflow: auto; display: flex; flex-direction: column; gap: 16px; }
+.msgRow { display: flex; align-items: flex-start; gap: 10px; max-width: 70%; }
+.mine { align-self: flex-end; flex-direction: row-reverse; }
+.msgRow small { font-size: 12px; color: var(--muted); }
+.msgRow p { margin: 4px 0 0; padding: 12px 14px; border-radius: 14px; background: white; font-size: 14px; line-height: 1.45; box-shadow: var(--shadow); }
+.mine p { background: var(--primary); color: white; }
+.form { display: flex; gap: 10px; padding: 16px 20px; background: white; border-top: 1px solid var(--line); }
+.form textarea { flex: 1; min-height: 44px; resize: none; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; font-size: 14px; }
+.form textarea:focus { outline: 0; border-color: var(--primary); }
+.form button { width: 44px; height: 44px; border: 0; border-radius: 10px; background: var(--primary); color: white; font-size: 20px; cursor: pointer; }
+@media (max-width: 768px) { .container { grid-template-columns: 1fr; min-height: 500px; } .list { border-right: 0; } .conversation { padding: 14px 16px; } .msgRow { max-width: 92%; } .detail { min-height: 520px; } }

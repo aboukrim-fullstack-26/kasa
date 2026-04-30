@@ -1,0 +1,3 @@
+.rating { display: inline-flex; gap: 4px; background: var(--soft); border-radius: var(--pill); padding: 7px 14px; }
+.star { color: #d8cec0; }
+.star.filled { color: var(--primary); }

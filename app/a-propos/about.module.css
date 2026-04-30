@@ -1,0 +1,10 @@
+.page { display: flex; flex-direction: column; gap: 48px; padding-bottom: 40px; }
+.hero { margin: 0; }
+.hero img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--banner-radius); }
+.mission { display: grid; grid-template-columns: 1.2fr 1fr; gap: 48px; align-items: start; }
+.mission h2 { color: var(--primary); font-size: 20px; margin: 0 0 16px; }
+.mission ol { margin: 0; padding-left: 22px; font-size: 14px; line-height: 1.8; }
+.conclusion { margin: 18px 0 0; color: var(--primary); font-weight: 600; font-size: 15px; line-height: 1.55; }
+.mission figure { margin: 0; }
+.mission figure img { width: 100%; aspect-ratio: 5 / 6; object-fit: cover; border-radius: var(--banner-radius); }
+@media (max-width: 768px) { .mission { grid-template-columns: 1fr; gap: 24px; } .page { gap: 32px; } .hero img, .mission figure img { border-radius: 12px; aspect-ratio: 4 / 3; } }

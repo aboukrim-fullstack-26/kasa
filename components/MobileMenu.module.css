@@ -1,0 +1,4 @@
+.menu { position: fixed; inset: 0; background: white; padding: 80px 24px 40px; z-index: 900; }
+.close { position: absolute; top: 16px; right: 20px; border: 0; background: transparent; font-size: 42px; color: var(--primary); cursor: pointer; }
+.menu a { display: block; padding: 14px 0; font-size: 18px; border-bottom: 1px solid var(--line); }
+.logoutBtn { display: block; width: 100%; text-align: left; padding: 14px 0; font-size: 18px; border-bottom: 1px solid var(--line); background: none; border-top: none; border-left: none; border-right: none; cursor: pointer; color: var(--primary); font-weight: 600; }

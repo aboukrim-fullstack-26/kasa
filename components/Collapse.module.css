@@ -1,0 +1,8 @@
+.wrapper { margin-bottom: 8px; border-radius: 12px; overflow: hidden; background: var(--soft); }
+.header { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 16px 20px; border: 0; background: var(--primary); color: white; cursor: pointer; font-size: 15px; font-weight: 600; font-family: inherit; border-radius: 12px; transition: background .2s ease; }
+.header:hover { background: var(--primary-dark); }
+.chevron { font-size: 22px; font-weight: 700; transition: transform .3s ease; display: inline-block; }
+.chevron.open { transform: rotate(90deg); }
+.body { max-height: 0; overflow: hidden; transition: max-height .35s ease; }
+.inner { padding: 18px 20px; font-size: 14px; color: var(--muted); line-height: 1.65; }
+.inner p { margin: 0; }

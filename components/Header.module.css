@@ -1,0 +1,20 @@
+.header { padding: 20px 100px 0; }
+.pill { max-width: var(--max); margin: 0 auto; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 24px; padding: 14px 40px; background: white; border-radius: var(--pill); box-shadow: var(--shadow-pill); }
+.logoCenter img { width: 110px; height: auto; }
+.navLeft, .navRight { display: flex; align-items: center; gap: 28px; }
+.navLeft { justify-self: start; }
+.navRight { justify-self: end; color: var(--primary); }
+.navLink { font-weight: 500; color: var(--black); padding: 6px 4px; }
+.navLink:hover, .navLink.active { color: var(--primary); }
+.navLink.active { font-weight: 600; }
+.navCta { font-weight: 600; color: var(--primary); font-size: 15px; background: none; border: none; cursor: pointer; }
+.iconLink { color: var(--primary); font-size: 22px; line-height: 1; }
+.separator { width: 1px; height: 18px; background: var(--primary); opacity: .4; }
+.mobileBar { display: none; }
+.burger { background: none; border: 0; font-size: 28px; color: var(--muted); padding: 8px; cursor: pointer; }
+@media (max-width: 768px) {
+  .header { padding: 14px 16px 0; }
+  .pill { display: none; }
+  .mobileBar { display: flex; align-items: center; justify-content: space-between; padding: 4px 8px; }
+  .mobileBar img { height: 42px; }
+}

@@ -1,0 +1,13 @@
+.carousel { position: relative; border-radius: var(--banner-radius); overflow: hidden; background: var(--soft); }
+.frame { position: relative; aspect-ratio: 1240 / 415; }
+.image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .2s ease; }
+.image.active { opacity: 1; }
+.btn { position: absolute; top: 50%; transform: translateY(-50%); width: 46px; height: 62px; border: 0; background: rgba(255,255,255,.82); color: var(--primary); font-size: 44px; display: grid; place-items: center; cursor: pointer; }
+.prev { left: 16px; }
+.next { right: 16px; }
+.count { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); margin: 0; color: white; background: rgba(0,0,0,.35); border-radius: 99px; padding: 5px 12px; font-size: 13px; }
+.thumbs { list-style: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; padding: 0; margin: 14px 0 28px; }
+.thumbs li, .thumbs button { border: 0; padding: 0; border-radius: 10px; overflow: hidden; background: var(--soft); cursor: pointer; }
+.thumbs img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; }
+@media (max-width: 768px) { .frame { aspect-ratio: 4 / 3; } .btn { width: 38px; height: 48px; font-size: 34px; } .thumbs { gap: 6px; } }
+.image:global(.active) { opacity: 1; }

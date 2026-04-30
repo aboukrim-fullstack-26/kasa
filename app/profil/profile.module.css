@@ -1,0 +1,4 @@
+.tabs { display: flex; gap: 12px; justify-content: center; margin-bottom: 28px; }
+.tab { border: none; border-radius: var(--pill); padding: 10px 24px; cursor: pointer; font-weight: 600; font-family: inherit; font-size: 14px; transition: all .2s; }
+.tab.active { background: var(--primary); color: white; }
+.tab:not(.active) { background: var(--soft); color: var(--black); }
