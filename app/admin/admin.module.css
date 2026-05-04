@@ -1,7 +1,0 @@
-.toolbar { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; align-items: center; }
-.toolbar input, .toolbar select { padding: 9px 14px; border: 1px solid var(--line); border-radius: 8px; font-size: 13px; font-family: inherit; }
-.toolbar input { flex: 1; min-width: 180px; }
-.actionBtn { background: none; border: 0; color: var(--primary); cursor: pointer; font-weight: 600; font-size: 13px; padding: 4px 8px; }
-.actionBtn:hover { text-decoration: underline; }
-.danger { color: #C62828; }
-@media (max-width: 768px) { .toolbar { flex-direction: column; } }
