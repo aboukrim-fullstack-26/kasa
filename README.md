@@ -4,7 +4,7 @@
 
 Kasa est une application web de location entre particuliers. Refonte complète du site ASP.NET vers **Next.js 14** (App Router) + **React 18**, connecté à une API **Express.js 5** (SQLite, JWT).
 
-**27 commits · 55 fichiers · 15 composants · 10 pages · 20 tests**
+**27 commits · 66 fichiers · 15 composants · 10 pages · 20 tests**
 
 ## Pré-requis
 

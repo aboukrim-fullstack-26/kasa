@@ -1,6 +1,6 @@
 # Documentation Kasa — Architecture & Conformité
 
-**32 commits · 74 fichiers · 16 composants · 18 CSS Modules · 10 pages · 20 fonctions API · 20 tests**
+**34 commits · 66 fichiers · 16 composants · 10 CSS Modules · 10 pages · 20 fonctions API · 20 tests**
 
 ## Architecture
 
@@ -49,7 +49,7 @@ lib/                                → Logique métier
 __tests__/                          → 20 tests (10 Carousel + 10 FavoriteButton)
 ```
 
-## CSS Modulaire (18 CSS Modules)
+## CSS Modulaire (10 CSS Modules)
 
 | Avant | Après |
 |-------|-------|
