@@ -1,5 +1,6 @@
 'use client';
 import { useState, useEffect, useRef } from 'react';
+import { useSearchParams, useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/AuthContext';
 import { getProperties, createProperty, updateProperty, deleteProperty, generateSlug, uploadImage } from '@/lib/api';
 import ProtectedRoute from '@/components/ProtectedRoute';
@@ -27,11 +28,21 @@ function AnnoncesContent() {
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
   const perPage = 6;
+  const searchParams = useSearchParams();
+  const router = useRouter();
 
   const load = async () => {
     const all = await getProperties();
     const mine = user.role === 'admin' ? all : all.filter(p => (p.host?.id || p.host_id) === user.id);
     setProperties(mine); setLoading(false);
+    // Si un ?edit=<id> est dans l'URL, ouvrir directement le formulaire d'édition
+    const editId = searchParams.get('edit');
+    if (editId) {
+      const target = all.find(p => p.id === editId);
+      if (target) setEditing(target);
+      // Nettoyer l'URL pour éviter de rouvrir au refresh
+      router.replace('/mes-annonces');
+    }
   };
   useEffect(() => { load(); }, []);
 

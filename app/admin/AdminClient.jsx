@@ -168,7 +168,7 @@ function AdminContent() {
                   <td>{p.host?.name || '—'}</td>
                   <td>{p.price_per_night}€</td>
                   <td>
-                    <button className="action-btn" onClick={() => window.open(`/mes-annonces`, '_self')}>Modifier</button>
+                    <button className="action-btn" onClick={() => window.location.href = `/mes-annonces?edit=${p.id}`}>Modifier</button>
                     <button className="action-btn danger" onClick={() => handleDeleteProp(p.id)}>Supprimer</button>
                   </td>
                 </tr>
