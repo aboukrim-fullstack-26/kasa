@@ -1,0 +1,245 @@
+.backLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 18px;
+  background: var(--soft);
+  border-radius: var(--pill);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--black);
+  margin-bottom: 24px;
+  transition: background .15s;
+}
+.backLink:hover { background: var(--line); }
+
+/* ── Layout 2 colonnes : contenu principal + carte hôte ── */
+.layout {
+  display: grid;
+  grid-template-columns: 1fr 320px;
+  gap: 24px;
+  align-items: start;
+}
+.mainCol { min-width: 0; }
+
+/* ── Galerie ── */
+.gallery {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  grid-template-rows: 150px 150px;
+  gap: 10px;
+  margin-bottom: 24px;
+  height: 310px;
+}
+.cover {
+  position: relative;
+  grid-row: 1 / 3;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--soft);
+}
+.thumbs {
+  display: contents;
+}
+.thumb {
+  position: relative;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--soft);
+}
+
+/* ── Bloc info principale ── */
+.infoCard {
+  background: white;
+  border-radius: 14px;
+  padding: 28px 32px;
+  box-shadow: var(--shadow);
+}
+.title {
+  font-size: 26px;
+  font-weight: 700;
+  margin: 0 0 10px;
+  color: var(--black);
+}
+.location {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--muted);
+  margin: 0 0 20px;
+}
+.pinIcon { font-size: 14px; }
+.description {
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--muted);
+  margin: 0 0 28px;
+}
+
+.section { margin-top: 24px; }
+.section:first-of-type { margin-top: 0; }
+.sectionTitle {
+  font-size: 15px;
+  font-weight: 600;
+  margin: 0 0 12px;
+  color: var(--black);
+}
+.chipsList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.chip {
+  background: var(--soft);
+  border-radius: 6px;
+  padding: 8px 18px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--black);
+}
+
+/* ── Carte hôte (colonne droite) ── */
+.hostCard {
+  position: sticky;
+  top: 20px;
+  background: white;
+  border-radius: 14px;
+  padding: 24px 22px;
+  box-shadow: var(--shadow);
+}
+.hostTitle {
+  font-size: 16px;
+  font-weight: 600;
+  margin: 0 0 16px;
+  color: var(--black);
+}
+.hostRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.hostPhoto {
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+.hostPhotoFallback {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--primary);
+  color: white;
+  display: grid;
+  place-items: center;
+  font-size: 24px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+.hostInfo {
+  flex: 1;
+  min-width: 0;
+}
+.hostName {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--black);
+}
+.hostRating {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--soft);
+  border-radius: var(--pill);
+  padding: 4px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+.star { color: var(--primary); }
+
+.hostActions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.hostActions :global(.primary-btn),
+.messageBtn {
+  display: block;
+  text-align: center;
+  background: var(--primary);
+  color: white;
+  border: 0;
+  border-radius: 8px;
+  padding: 12px 16px;
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+  transition: background .15s;
+  text-decoration: none;
+}
+.hostActions :global(.primary-btn):hover,
+.messageBtn:hover {
+  background: var(--primary-dark);
+}
+
+.price {
+  margin: 18px 0 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  text-align: center;
+  font-size: 14px;
+  color: var(--muted);
+}
+.price strong {
+  font-size: 18px;
+  color: var(--black);
+}
+
+/* ── Responsive tablette ── */
+@media (max-width: 1023px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+  .hostCard { position: static; }
+  .gallery {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 200px 100px 100px;
+    height: auto;
+  }
+  .cover {
+    grid-column: 1 / 3;
+    grid-row: 1;
+  }
+}
+
+/* ── Responsive mobile ── */
+@media (max-width: 768px) {
+  .gallery {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto;
+    height: auto;
+  }
+  .cover {
+    grid-column: 1;
+    grid-row: 1;
+    aspect-ratio: 4 / 3;
+  }
+  .thumbs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    grid-column: 1;
+  }
+  .thumb {
+    aspect-ratio: 1;
+  }
+  .infoCard { padding: 20px; }
+  .title { font-size: 22px; }
+  .layout { gap: 16px; }
+}

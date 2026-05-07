@@ -8,18 +8,18 @@ export default function ContactOwnerBtn({ hostId, hostName, propertyId }) {
   if (!isAuthenticated) {
     return (
       <Link className="primary-btn" href="/connexion">
-        Connectez-vous pour contacter {hostName}
+        Se connecter pour contacter
       </Link>
     );
   }
 
   if (!hostId) {
-    return <span className="primary-btn" style={{opacity:.5,cursor:'default'}}>Contact indisponible</span>;
+    return <span className="primary-btn" style={{ opacity: .5, cursor: 'default' }}>Contact indisponible</span>;
   }
 
   return (
     <Link className="primary-btn" href={`/messagerie?to=${hostId}&property=${propertyId}`}>
-      Contacter {hostName}
+      Contacter l'hôte
     </Link>
   );
 }
