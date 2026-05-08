@@ -1,15 +1,20 @@
-# Kasa – Plateforme de location d'appartements entre particuliers
+# Kasa - Plateforme de location entre particuliers
 
-## Description
+Refonte complète du site Kasa (ASP.NET → Next.js 14) pour le projet 8 OpenClassrooms.
 
-Kasa est une application web de location entre particuliers. Refonte complète du site ASP.NET vers **Next.js 14** (App Router) + **React 18**, connecté à une API **Express.js 5** (SQLite, JWT).
+**38 commits · 67 fichiers · 16 composants · 10 pages · 20 tests**
 
-**27 commits · 66 fichiers · 15 composants · 10 pages · 20 tests**
+## Stack
+
+- **Next.js 14** (App Router) + **React 18**
+- **Express.js 5** (SQLite + JWT) — backend fourni, patché pour CORS et messagerie
+- **Jest** + **Testing Library** (20 tests unitaires)
+- **CSS Modules** scopés par composant + variables CSS centralisées
 
 ## Pré-requis
 
-- Node.js ≥ 18.17 (LTS)
-- npm ≥ 9
+- Node.js >= 18.17 (LTS)
+- npm >= 9
 
 ## Installation
 
@@ -38,68 +43,94 @@ npm run test:coverage
 
 ## Configuration (.env.local)
 
-```bash
-NEXT_PUBLIC_USE_MOCK=true          # true = mock, false = API
+```
+NEXT_PUBLIC_USE_MOCK=true                    # true = mock, false = API
 NEXT_PUBLIC_API_URL=http://localhost:3001
 NEXT_PUBLIC_BASE_URL=https://kasa.vercel.app
 ```
 
-## Structure du projet
+## Structure
 
 ```
-app/                  → 10 pages (App Router Next.js)
-components/           → 15 composants réutilisables
-lib/                  → api.js (17 fonctions), AuthContext, FavoritesContext
-__tests__/            → 20 tests (Carousel + FavoriteButton)
-public/               → Logos SVG
+app/                          → 10 pages (App Router Next.js)
+  layout.js                   → Providers + Header + Footer
+  page.js + HomeClient.jsx    → Accueil (SearchFilter + Pagination)
+  globals.css                 → Design system (variables CSS)
+  sitemap.js / not-found.js   → SEO + 404
+  a-propos/                   → Page À propos
+  propriete/[slug]/page.js    → Détail (Carousel + Collapse + carte hôte sticky)
+  favoris/                    → Page favoris (filtrage Context)
+  messagerie/                 → Chat (API messages)
+  connexion/ + inscription/   → Auth JWT
+  profil/                     → 3 onglets (info + sécurité + favoris)
+  mes-annonces/               → CRUD propriétés (owner)
+  admin/                      → CRUD users + props (admin)
+
+components/                   → 16 composants + 10 CSS Modules
+  Header / Footer / MobileMenu
+  PropertyCard / Carousel / Collapse / FavoriteButton
+  ImageUpload / SearchFilter / Pagination / Rating / RatingInput
+  Button / Skeleton / ProtectedRoute / Providers
+
+lib/                          → Logique métier
+  api.js (20 fonctions)       → Service Layer mock/API
+  AuthContext.js              → JWT (login/register/logout)
+  FavoritesContext.js         → Context + localStorage
+  properties.json             → 20 propriétés mock
+
+__tests__/                    → 20 tests
+  Carousel.test.jsx           → 10 tests (navigation, clavier, boucle)
+  FavoriteButton.test.jsx     → 10 tests (Context, localStorage)
 ```
 
-## Composants (15)
+## Sprint 1 — 6/6 user stories ✓
 
-| Composant | Type | Utilisation |
-|-----------|------|-------------|
-| Header | Client | Navigation conditionnelle par rôle |
-| Footer | Server | Pied de page statique |
-| MobileMenu | Client | Menu burger overlay |
-| PropertyCard | Mixte | Grille accueil, favoris, annonces, profil |
-| Carousel | Client | Page détail (clavier, boucle, 1 image) |
-| Collapse | Client | Description + Équipements (accordéon) |
-| FavoriteButton | Client | Cœur via FavoritesContext + API |
-| ImageUpload | Client | Upload fichier + drag & drop |
-| SearchFilter | Client | Recherche texte + tags + tri |
-| Pagination | Client | Navigation par pages (4 usages) |
-| Rating | Server | Étoiles 1-5 |
-| Button | Server | Variantes primary/submit |
-| Skeleton | Server | Loader shimmer |
-| ProtectedRoute | Client | Garde auth + rôle |
-| Providers | Client | AuthProvider + FavoritesProvider |
+| User story | Implémentation | Fichier clé |
+|------------|----------------|-------------|
+| Afficher les logements | PropertyCard + grille | app/page.js + HomeClient |
+| Ajouter aux favoris | FavoritesContext + localStorage | FavoriteButton + FavoritesContext |
+| Naviguer vers logement | Link + slug SEO-friendly | PropertyCard.jsx |
+| Détails propriété | **Carousel clavier + Collapse animés** | propriete/[slug]/page.js |
+| Contacter l'hôte | ContactOwnerBtn → /messagerie?to= | ContactOwnerBtn.jsx |
+| Se connecter | POST /auth/login + JWT | LoginForm + AuthContext |
 
-## Endpoints API utilisés (17)
+## Page détail propriété
 
-| Endpoint | Méthode | Rôle |
-|----------|---------|------|
-| /api/properties | GET | Liste propriétés |
-| /api/properties/:id | GET | Détail propriété |
-| /api/properties | POST | Créer (owner/admin) |
-| /api/properties/:id | PATCH | Modifier (owner/admin) |
-| /api/properties/:id | DELETE | Supprimer (owner/admin) |
-| /auth/login | POST | Connexion → JWT |
-| /auth/register | POST | Inscription |
-| /api/users/:id | GET | Profil utilisateur |
-| /api/users/:id | PATCH | Modifier profil |
-| /api/users | GET | Liste users (admin) |
-| /api/properties/:id/favorite | POST/DELETE | Favoris |
-| /api/users/:id/favorites | GET | Liste favoris |
-| /api/messages/conversations | GET | Conversations |
-| /api/messages/:userId | GET | Messages avec user |
-| /api/messages | POST | Envoyer message |
-| /api/uploads/image | POST | Upload image |
-| /api/properties/:id/ratings | POST | Noter propriété |
+Conforme **à la fois au backlog Sprint 1** et **à la maquette Figma** :
+- **Carousel** en haut (navigation circulaire, clavier ArrowLeft/Right, masque flèches si 1 image)
+- **Collapse Description** (ouvert par défaut)
+- **Collapse Équipements** (fermé par défaut)
+- **Carte hôte sticky** à droite (photo, nom, note ★, boutons d'action)
+- Layout 2 colonnes responsive (desktop, tablette, mobile)
+
+## Sprint 2 — 5/6 implémentées
+
+- Ajouter une propriété (formulaire fidèle maquette + upload images)
+- 24 équipements en checkboxes
+- Inscription + auto-login
+- Page favoris avec retrait
+- Messagerie API (backend modifié : table messages + service + routes)
+
+## Bonus
+
+- SearchFilter + tags cliquables + tri (6 options)
+- Pagination réutilisable (4 pages)
+- Profil 3 onglets (info, sécurité, favoris)
+- Admin CRUD users + propriétés + filtres
+- Navigation conditionnelle par rôle (client/owner/admin)
+- ProtectedRoute (garde auth + rôle)
+- Page 404 personnalisée + sitemap dynamique
 
 ## Tests
 
 ```
-PASS  __tests__/Carousel.test.jsx      (10 tests)
+PASS  __tests__/Carousel.test.jsx       (10 tests)
 PASS  __tests__/FavoriteButton.test.jsx (10 tests)
 Tests: 20 passed, 20 total
 ```
+
+## Performance & Accessibilité
+
+- **Lighthouse vert** : SSR/SSG, next/image WebP, lazy loading, Server Components
+- **WCAG 2.1 AA** : skip-link, aria-*, focus-visible, contrastes, prefers-reduced-motion
+- **SEO** : metadata API, sitemap.js, schema.org (LodgingBusiness + Organization)
