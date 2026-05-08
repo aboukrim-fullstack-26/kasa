@@ -13,7 +13,7 @@
 }
 .backLink:hover { background: var(--line); }
 
-/* ── Layout 2 colonnes : contenu principal + carte hôte ── */
+/* Layout 2 colonnes : contenu principal + carte hôte */
 .layout {
   display: grid;
   grid-template-columns: 1fr 320px;
@@ -22,38 +22,13 @@
 }
 .mainCol { min-width: 0; }
 
-/* ── Galerie ── */
-.gallery {
-  display: grid;
-  grid-template-columns: 2fr 1fr 1fr;
-  grid-template-rows: 150px 150px;
-  gap: 10px;
-  margin-bottom: 24px;
-  height: 310px;
-}
-.cover {
-  position: relative;
-  grid-row: 1 / 3;
-  border-radius: 14px;
-  overflow: hidden;
-  background: var(--soft);
-}
-.thumbs {
-  display: contents;
-}
-.thumb {
-  position: relative;
-  border-radius: 14px;
-  overflow: hidden;
-  background: var(--soft);
-}
-
-/* ── Bloc info principale ── */
+/* Bloc info principale */
 .infoCard {
   background: white;
   border-radius: 14px;
-  padding: 28px 32px;
+  padding: 24px 28px;
   box-shadow: var(--shadow);
+  margin-top: 20px;
 }
 .title {
   font-size: 26px;
@@ -67,28 +42,15 @@
   gap: 6px;
   font-size: 13px;
   color: var(--muted);
-  margin: 0 0 20px;
+  margin: 0 0 16px;
 }
 .pinIcon { font-size: 14px; }
-.description {
-  font-size: 14px;
-  line-height: 1.7;
-  color: var(--muted);
-  margin: 0 0 28px;
-}
 
-.section { margin-top: 24px; }
-.section:first-of-type { margin-top: 0; }
-.sectionTitle {
-  font-size: 15px;
-  font-weight: 600;
-  margin: 0 0 12px;
-  color: var(--black);
-}
+/* Tags / Catégories */
 .chipsList {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 8px;
   list-style: none;
   margin: 0;
   padding: 0;
@@ -96,13 +58,36 @@
 .chip {
   background: var(--soft);
   border-radius: 6px;
-  padding: 8px 18px;
+  padding: 6px 14px;
   font-size: 12px;
   font-weight: 500;
   color: var(--black);
 }
 
-/* ── Carte hôte (colonne droite) ── */
+/* Collapses container */
+.collapses {
+  margin-top: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Liste équipements à l'intérieur du Collapse */
+.equipmentsList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 8px;
+}
+.equipmentsList li {
+  font-size: 14px;
+  color: var(--muted);
+  padding: 4px 0;
+}
+
+/* Carte hôte (colonne droite) */
 .hostCard {
   position: sticky;
   top: 20px;
@@ -201,45 +186,17 @@
   color: var(--black);
 }
 
-/* ── Responsive tablette ── */
+/* Responsive tablette */
 @media (max-width: 1023px) {
   .layout {
     grid-template-columns: 1fr;
   }
   .hostCard { position: static; }
-  .gallery {
-    grid-template-columns: 1fr 1fr;
-    grid-template-rows: 200px 100px 100px;
-    height: auto;
-  }
-  .cover {
-    grid-column: 1 / 3;
-    grid-row: 1;
-  }
 }
 
-/* ── Responsive mobile ── */
+/* Responsive mobile */
 @media (max-width: 768px) {
-  .gallery {
-    grid-template-columns: 1fr;
-    grid-template-rows: auto;
-    height: auto;
-  }
-  .cover {
-    grid-column: 1;
-    grid-row: 1;
-    aspect-ratio: 4 / 3;
-  }
-  .thumbs {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 8px;
-    grid-column: 1;
-  }
-  .thumb {
-    aspect-ratio: 1;
-  }
-  .infoCard { padding: 20px; }
+  .infoCard { padding: 18px 20px; }
   .title { font-size: 22px; }
   .layout { gap: 16px; }
 }

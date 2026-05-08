@@ -2,6 +2,8 @@ import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
 import { getProperties, getPropertyById, extractIdFromSlug, getPropertyPrice, generateSlug } from '@/lib/api';
+import Carousel from '@/components/Carousel';
+import Collapse from '@/components/Collapse';
 import ContactOwnerBtn from './ContactOwnerBtn';
 import s from './detail.module.css';
 
@@ -27,9 +29,6 @@ export default async function PropertyPage({ params }) {
     ? property.pictures.map(p => typeof p === 'string' ? p : p.url)
     : [property.cover];
 
-  const cover = pictures[0] || property.cover;
-  const thumbnails = pictures.slice(1, 5); // 4 vignettes max après la cover
-
   const hostName = property.host?.name || property.host_name || 'Hôte';
   const hostPicture = property.host?.picture || property.host_picture || '';
   const hostId = property.host?.id || null;
@@ -52,27 +51,12 @@ export default async function PropertyPage({ params }) {
       <Link href="/" className={s.backLink}>← Retour aux annonces</Link>
 
       <div className={s.layout}>
-        {/* ── Colonne gauche : galerie + info ── */}
+        {/* Colonne gauche : carousel + info + collapses */}
         <div className={s.mainCol}>
-          {/* Galerie style maquette : 1 grande + 4 vignettes */}
-          <div className={s.gallery}>
-            <div className={s.cover}>
-              <Image src={cover} alt={property.title} fill sizes="(max-width:768px) 100vw, 50vw"
-                style={{ objectFit: 'cover' }} priority />
-            </div>
-            {thumbnails.length > 0 && (
-              <div className={s.thumbs}>
-                {thumbnails.map((src, i) => (
-                  <div key={src + i} className={s.thumb}>
-                    <Image src={src} alt={`${property.title} - photo ${i + 2}`} fill
-                      sizes="(max-width:768px) 50vw, 25vw" style={{ objectFit: 'cover' }} loading="lazy" />
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
+          {/* Carousel (exigence backlog Sprint 1 US4) */}
+          <Carousel images={pictures} alt={property.title} />
 
-          {/* Bloc info principale */}
+          {/* Bloc info : titre + localisation + tags */}
           <article className={s.infoCard}>
             <h1 className={s.title}>{property.title}</h1>
             <p className={s.location}>
@@ -80,29 +64,30 @@ export default async function PropertyPage({ params }) {
               {property.location}
             </p>
 
-            <p className={s.description}>{property.description}</p>
-
-            {equipments.length > 0 && (
-              <section className={s.section}>
-                <h2 className={s.sectionTitle}>Équipements</h2>
-                <ul className={s.chipsList}>
-                  {equipments.map(eq => <li key={eq} className={s.chip}>{eq}</li>)}
-                </ul>
-              </section>
-            )}
-
             {tags.length > 0 && (
-              <section className={s.section}>
-                <h2 className={s.sectionTitle}>Catégorie</h2>
-                <ul className={s.chipsList}>
-                  {tags.map(t => <li key={t} className={s.chip}>{t}</li>)}
-                </ul>
-              </section>
+              <ul className={s.chipsList} aria-label="Catégories">
+                {tags.map(t => <li key={t} className={s.chip}>{t}</li>)}
+              </ul>
             )}
           </article>
+
+          {/* Collapses (exigence backlog Sprint 1 US4) */}
+          <div className={s.collapses}>
+            <Collapse title="Description" defaultOpen>
+              <p>{property.description}</p>
+            </Collapse>
+
+            {equipments.length > 0 && (
+              <Collapse title="Équipements">
+                <ul className={s.equipmentsList}>
+                  {equipments.map(eq => <li key={eq}>{eq}</li>)}
+                </ul>
+              </Collapse>
+            )}
+          </div>
         </div>
 
-        {/* ── Colonne droite : carte hôte ── */}
+        {/* Colonne droite : carte hôte sticky (esprit maquette) */}
         <aside className={s.hostCard}>
           <h2 className={s.hostTitle}>Votre hôte</h2>
           <div className={s.hostRow}>
